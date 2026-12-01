@@ -4,7 +4,7 @@ import { EMPTY_SETTINGS, creditFeeErrors, fromSettings, missingSetup, parseCredi
 const ok: SettingsForm = {
   pix: true, pixKey: 'pix@bloco.com', pixBeneficiary: 'Rafael', pixCity: 'Rio de Janeiro', infinitepay: false, handle: '', siteUrl: '',
   whatsapp: '(21) 99069-8483', email: 'loja@bloco.com', directors: [{ name: 'Rafael', phone: '(21) 99613-4845' }], mailFromName: 'Bloco', mailFromEmail: 'loja@bloco.com', defaultDiscount: '10',
-  introText: '', featuredTitle: 'Destaques', reservationHours: '48', retentionYears: '5',
+  introText: '', featuredTitle: 'Destaques', reservationDays: '2', retentionYears: '5',
   creditFees: ['4,2', '6,09', '', '', '', '', '', '', '', '', '', ''],
 }
 
@@ -91,20 +91,24 @@ describe('desconto padrão de integrante', () => {
 describe('aparência, textos, reserva e privacidade', () => {
   it('aceita vazio (usa os padrões) e valores válidos', () => {
     expect(validateSettings(ok)).toEqual([])
-    expect(validateSettings({ ...ok, introText: 'Bem-vindo!', reservationHours: '72', retentionYears: '10' })).toEqual([])
+    expect(validateSettings({ ...ok, introText: 'Bem-vindo!', reservationDays: '3', retentionYears: '10' })).toEqual([])
   })
   it('recusa texto grande e números fora da faixa', () => {
     expect(validateSettings({ ...ok, introText: 'x'.repeat(401) })).toHaveLength(1)
-    expect(validateSettings({ ...ok, reservationHours: '0' })).toHaveLength(1)
-    expect(validateSettings({ ...ok, reservationHours: '721' })).toHaveLength(1)
-    expect(validateSettings({ ...ok, reservationHours: '1,5' })).toHaveLength(1)
+    expect(validateSettings({ ...ok, reservationDays: '0' })).toHaveLength(1)
+    expect(validateSettings({ ...ok, reservationDays: '31' })).toHaveLength(1)
+    expect(validateSettings({ ...ok, reservationDays: '1,5' })).toHaveLength(1)
     expect(validateSettings({ ...ok, retentionYears: '21' })).toHaveLength(1)
   })
   it('salva normalizado (vazio vira nulo) e volta igual ao carregar', () => {
-    const s = toSettings({ ...ok, introText: '  Oi  ', reservationHours: '72', retentionYears: '10' })
+    const s = toSettings({ ...ok, introText: '  Oi  ', reservationDays: '3', retentionYears: '10' })
     expect(s).toMatchObject({ intro_text: 'Oi', reservation_hours: 72, privacy_retention_years: 10 })
     const f = fromSettings(s)
-    expect(f).toMatchObject({ reservationHours: '72', retentionYears: '10' })
+    expect(f).toMatchObject({ reservationDays: '3', retentionYears: '10' })
+  })
+  it('prazo guardado em horas aparece em dias (arredondando para cima)', () => {
+    expect(fromSettings({ ...toSettings(ok), reservation_hours: 480 }).reservationDays).toBe('20')
+    expect(fromSettings({ ...toSettings(ok), reservation_hours: 36 }).reservationDays).toBe('2')
   })
 })
 

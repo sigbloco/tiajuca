@@ -71,7 +71,8 @@ export interface SettingsForm {
   defaultDiscount: string
   introText: string
   featuredTitle: string
-  reservationHours: string; retentionYears: string
+  /** Prazo da reserva em dias (o banco guarda em horas: dias × 24). */
+  reservationDays: string; retentionYears: string
   /** Taxa do cartão por parcela (1x até 12x); casas vazias no fim = parcelamento até ali. */
   creditFees: string[]
 }
@@ -99,6 +100,9 @@ export function parsePercent(v: string): number | null {
 
 const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/
 
+/** O banco guarda o prazo da reserva em horas; a tela mostra e edita em dias (arredonda para cima, mínimo 1). */
+export const hoursToDays = (h: number) => Math.max(1, Math.ceil(h / 24))
+
 export function fromSettings(s: ShopSettings, fallbackSiteUrl = ''): SettingsForm {
   return {
     pix: s.payment_methods.includes('pix'), pixKey: s.pix_key ?? '', pixBeneficiary: s.pix_beneficiary ?? '', pixCity: s.pix_city ?? '',
@@ -109,7 +113,7 @@ export function fromSettings(s: ShopSettings, fallbackSiteUrl = ''): SettingsFor
     defaultDiscount: String(s.default_member_discount_pct ?? 0).replace('.', ','),
     introText: s.intro_text ?? '',
     featuredTitle: s.featured_title ?? 'Destaques',
-    reservationHours: String(s.reservation_hours ?? 48), retentionYears: String(s.privacy_retention_years ?? 5),
+    reservationDays: String(hoursToDays(s.reservation_hours ?? 48)), retentionYears: String(s.privacy_retention_years ?? 5),
     creditFees: Array.from({ length: 12 }, (_, i) => { const n = (s.credit_fees_pct ?? DEFAULT_CREDIT_FEES_PCT)[i]; return n === undefined || n === null ? '' : String(n).replace('.', ',') }),
   }
 }
@@ -143,8 +147,8 @@ export function validateSettings(f: SettingsForm): string[] {
   if (f.introText.length > 400) errors.push('O texto de abertura passa de 400 letras.')
   if (!f.featuredTitle.trim()) errors.push('Informe o título da seção de destaques.')
   if (f.featuredTitle.length > 60) errors.push('O título dos destaques passa de 60 letras.')
-  const hours = Number(f.reservationHours)
-  if (!Number.isInteger(hours) || hours < 1 || hours > 720) errors.push('O prazo de reserva deve ficar entre 1 e 720 horas.')
+  const days = Number(f.reservationDays)
+  if (!Number.isInteger(days) || days < 1 || days > 30) errors.push('O prazo de reserva deve ficar entre 1 e 30 dias.')
   const years = Number(f.retentionYears)
   if (!Number.isInteger(years) || years < 1 || years > 20) errors.push('O tempo de guarda dos dados deve ficar entre 1 e 20 anos.')
   errors.push(...creditFeeErrors(f.creditFees))
@@ -169,7 +173,7 @@ export function toSettings(f: SettingsForm): ShopSettings {
     default_member_discount_pct: parsePercent(f.defaultDiscount) ?? 0,
     intro_text: f.introText.trim() || null,
     featured_title: f.featuredTitle.trim() || 'Destaques',
-    reservation_hours: Number(f.reservationHours) || 48,
+    reservation_hours: (Number(f.reservationDays) || 2) * 24,
     privacy_retention_years: Number(f.retentionYears) || 5,
     credit_fees_pct: parseCreditFees(f.creditFees) ?? [...DEFAULT_CREDIT_FEES_PCT],
   }
