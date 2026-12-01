@@ -58,33 +58,38 @@ export function useInstrumentCatalog(cycleId?: string | null) {
   })
 }
 
+/** Linha de attendance_class_members: categoria do ciclo, se está ativo e os instrumentos. */
+export interface ClassMemberRow { member_id: string; category_id: string; category_name: string; is_extra: boolean; is_active: boolean; instrument_ids: string[] | null }
+
+/** Categorias do ciclo de todos (para a chamada). Vem da RPC da chamada, não do cadastro: quem registra presença de qualquer integrante vê os alunos de todos os naipes. */
+export function useClassMembers(cycleId: string | null | undefined) {
+  const orgId = useOrgId()
+  return useQuery({
+    queryKey: ['attendance-class-members', orgId, cycleId],
+    enabled: Boolean(cycleId),
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc('attendance_class_members', { p_org: orgId, p_cycle: cycleId })
+      if (error) throw error
+      return (data ?? []) as ClassMemberRow[]
+    },
+  })
+}
+
 /** Instrumentos que têm alunos (categoria Aluno, principal ou acumulada) participando no ciclo. */
 export function useStudentInstruments(cycleId: string | null | undefined) {
   const orgId = useOrgId()
+  const rows = useClassMembers(cycleId)
   return useQuery({
-    queryKey: ['student-instruments', orgId, cycleId],
-    enabled: Boolean(cycleId),
+    queryKey: ['student-instruments', orgId, cycleId, rows.dataUpdatedAt],
+    enabled: Boolean(cycleId) && Boolean(rows.data),
     queryFn: async () => {
-      const [cats, parts, mc, sts, alunoCat] = await Promise.all([
-        supabase.rpc('list_member_categories', { p_org: orgId, p_cycle: cycleId }),
-        supabase.from('cycle_participations').select('member_id, instrument_id').eq('cycle_id', cycleId!).not('instrument_id', 'is', null).limit(5000),
-        supabase.from('member_cycles').select('member_id, status_id').eq('cycle_id', cycleId!).limit(5000),
-        supabase.from('member_cycle_statuses').select('id').eq('organization_id', orgId).eq('counts_as_active', true),
-        supabase.from('fee_categories').select('name, system_key, base_key').eq('organization_id', orgId),
-      ])
-      if (alunoCat.error) throw alunoCat.error
+      const { data, error } = await supabase.from('fee_categories').select('name, system_key, base_key').eq('organization_id', orgId)
+      if (error) throw error
       // Todas as categorias de Aluno: a de chave fixa (mesmo renomeada) e as irmãs sem chave, como "Aluno (percussão)".
-      const alunoNames = new Set((alunoCat.data ?? []).filter((x) => isAlunoCategory({ name: x.name as string, system_key: x.system_key as string | null, base_key: x.base_key as string | null })).map((x) => x.name as string))
-      if (mc.error) throw mc.error
-      if (sts.error) throw sts.error
-      if (cats.error) throw cats.error
-      if (parts.error) throw parts.error
-      const activeIds = new Set((sts.data ?? []).map((x) => x.id as string))
-      const activeMembers = new Set((mc.data ?? []).filter((m) => activeIds.has(m.status_id as string)).map((m) => m.member_id as string))
+      const alunoNames = new Set((data ?? []).filter((x) => isAlunoCategory({ name: x.name as string, system_key: x.system_key as string | null, base_key: x.base_key as string | null })).map((x) => x.name as string))
+      const list = (rows.data ?? []).filter((r) => alunoNames.has(r.category_name))
       // Instrumentos: só com alunos ATIVOS. Lista da chamada: todo aluno (o servidor decide quem estava ativo na data).
-      const allStudents = new Set(((cats.data ?? []) as { member_id: string; category_name: string }[]).filter((c) => alunoNames.has(c.category_name)).map((c) => c.member_id))
-      const students = new Set(((cats.data ?? []) as { member_id: string; category_name: string }[])  .filter((c) => alunoNames.has(c.category_name) && activeMembers.has(c.member_id)).map((c) => c.member_id))
-      return { members: allStudents, instruments: new Set((parts.data ?? []).filter((p) => students.has(p.member_id as string)).map((p) => p.instrument_id as string)) }
+      return { members: new Set(list.map((r) => r.member_id)), instruments: new Set(list.filter((r) => r.is_active).flatMap((r) => r.instrument_ids ?? [])) }
     },
   })
 }

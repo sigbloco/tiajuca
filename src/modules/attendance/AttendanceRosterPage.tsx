@@ -18,7 +18,7 @@ import { type Activity } from '@/modules/events/service'
 import { useSetCrumbOverride } from '@/core/breadcrumb'
 import { GroupLink } from '@/modules/members/GroupLink'
 import { MemberAvatar } from '@/modules/members/MemberAvatar'
-import { type Status, type RosterRow, useStatuses, cycleOf, useInstrumentCatalog, useStudentInstruments, useMySectionIds } from './attendanceData'
+import { type Status, type RosterRow, useStatuses, cycleOf, useInstrumentCatalog, useStudentInstruments, useMySectionIds, useClassMembers } from './attendanceData'
 
 // Cores por semântica (presença conta como presente → verde; demais → neutro/alerta), via tokens de tema.
 export const statusClass = (s: Status, active: boolean) =>
@@ -185,21 +185,17 @@ export function AttendanceRosterPage() {
     },
   })
   const focusCancelled = !!inst && (catalog.data?.list ?? []).some((i) => i.name === inst && itemCancel.data?.has(i.id))
-  const memberCats = useQuery({
-    queryKey: ['roster-member-cats', orgId, activity.data?.id, cyclesAll.data?.length],
-    enabled: Boolean(activity.data) && Boolean(cyclesAll.data),
-    queryFn: async () => {
-      const { data, error } = await supabase.rpc('list_member_categories', { p_org: orgId, p_cycle: cycleOf(activity.data!, cyclesAll.data ?? []) })
-      if (error) throw error
-      const by = new Map<string, string[]>()
-      for (const r of (data ?? []) as { member_id: string; category_name: string; is_extra?: boolean }[]) {
-        const list = by.get(r.member_id) ?? []
-        if (r.is_extra) list.push(r.category_name); else list.unshift(r.category_name) // principal primeiro
-        by.set(r.member_id, list)
-      }
-      return by
-    },
-  })
+  // Categorias de todos na chamada (pela RPC da chamada: o cadastro só mostraria as do grupo de quem registra).
+  const classMembers = useClassMembers(activity.data && cyclesAll.data ? cycleOf(activity.data, cyclesAll.data) : null)
+  const memberCats = { data: classMembers.data ? (() => {
+    const by = new Map<string, string[]>()
+    for (const r of classMembers.data) {
+      const list = by.get(r.member_id) ?? []
+      if (r.is_extra) list.push(r.category_name); else list.unshift(r.category_name) // principal primeiro
+      by.set(r.member_id, list)
+    }
+    return by
+  })() : undefined }
   const inFocus = (r: RosterRow) => (!staffOnly || isStaff(r)) && (!naipe || sectionsOf(r).includes(naipe)) && (!inst || instsOf(r).has(inst))
   // Contadores: só quem conta (alunos nas aulas), dentro do naipe/instrumento escolhido.
   const rows = rowsAll.filter(inFocus).filter((r) => !(isClass && isStaff(r) && !staffOnly))

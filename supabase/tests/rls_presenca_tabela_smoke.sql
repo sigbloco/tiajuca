@@ -1,4 +1,4 @@
--- Teste: tabela de presença (migration 20261201000001). Esperado: erro "TESTES_OK_ROLLBACK".
+-- Teste: tabela de presença (migrations 20261201000001 e 20261201000002). Esperado: erro "TESTES_OK_ROLLBACK".
 -- Professor/Monitor vê a presença de todos (inclusive fora do grupo); só a Direção marca data que não conta;
 -- data que não conta sai dos relatórios; aula que ainda não terminou não entra na tabela; integrante não abre a tabela.
 begin;
@@ -39,6 +39,9 @@ begin
   insert into public.member_artistic_links (organization_id, member_id, instrument_id) values (org_a, m_tromp, i_tromp), (org_a, m_surdo, i_surdo);
   insert into public.staff_assignments (organization_id, member_id, staff_kind, instrument_id, cycle_id) values (org_a, m_prof, 'professor', i_tromp, cyc);
 
+  insert into public.fee_categories (organization_id, name) values (org_a, 'Aluno teste');
+  insert into public.cycle_fee_assignments (organization_id, member_id, cycle_id, fee_category_id)
+    select org_a, m_surdo, cyc, id from public.fee_categories where organization_id = org_a and name = 'Aluno teste';
   select id into atype from public.activity_types where organization_id = org_a and name = 'Ensaio';
   insert into public.activities (organization_id, activity_type_id, title, activity_date, start_time, end_time, cycle_id)
     values (org_a, atype, 'Aula 1', current_date - 14, '19:00', '21:00', cyc) returning id into act_old;
@@ -60,6 +63,9 @@ begin
   if jsonb_array_length(g->'members') <> 2 then raise exception 'FALHOU: professor deveria ver 2 alunos, viu %', jsonb_array_length(g->'members'); end if;
   if jsonb_array_length(g->'activities') <> 2 then raise exception 'FALHOU: aula futura entrou na tabela (%)', jsonb_array_length(g->'activities'); end if;
   if jsonb_array_length(g->'records') <> 4 then raise exception 'FALHOU: registros da tabela: %', jsonb_array_length(g->'records'); end if;
+  -- chamada: categorias de todos (o aluno de surdo está fora do grupo)
+  select count(distinct x.member_id) into n from public.attendance_class_members(org_a, cyc) x;
+  if n <> 1 then raise exception 'FALHOU: chamada do professor não vê as categorias de todos (%)', n; end if;
   select count(*) into n from public.event_attendance where activity_id = act_old;
   if n <> 2 then raise exception 'FALHOU: RLS escondeu presença fora do grupo do professor (%)', n; end if;
   begin perform public.set_activity_counts(act_off, false);
@@ -86,6 +92,8 @@ begin
   set local role authenticated;
   begin perform public.attendance_grid(org_a, current_date - 60, current_date + 120);
     raise exception 'FALHOU: integrante abriu a tabela' using errcode = 'XX999'; exception when insufficient_privilege then null; end;
+  begin perform public.attendance_class_members(org_a, cyc);
+    raise exception 'FALHOU: integrante leu as categorias da chamada' using errcode = 'XX999'; exception when insufficient_privilege then null; end;
   begin perform public.set_activity_counts(act_off, true);
     raise exception 'FALHOU: integrante marcou data' using errcode = 'XX999'; exception when insufficient_privilege then null; end;
   reset role;
