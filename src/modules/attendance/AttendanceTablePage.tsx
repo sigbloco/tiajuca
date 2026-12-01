@@ -8,8 +8,8 @@ import { usePermission } from '@/core/permissions'
 import { supabase } from '@/core/supabase'
 import { useSelectedCycle } from '@/modules/cycles/SelectedCycle'
 import { MemberLink } from '@/modules/members/MemberLink'
-import { useInstrumentCatalog, useMySectionIds, useStatuses, type Status } from './attendanceData'
-import { buildGrid, cellKey, nextStatus, type Grid } from './attendanceTable'
+import { useClassMembers, useInstrumentCatalog, useMySectionIds, useStatuses, type Status } from './attendanceData'
+import { buildGrid, cellKey, nextStatus, type Grid, type GridMember } from './attendanceTable'
 
 /**
  * Tabela de presença: alunos nas linhas, aulas já encerradas nas colunas, percentual logo depois do nome.
@@ -37,6 +37,12 @@ export function AttendanceTablePage() {
   const effNaipe = naipe ?? (myIds.size > 0 ? 'mine' : '')
   const [month, setMonth] = useState('')
   useEffect(() => { setMonth('') }, [cycleId])
+  // Instrumento (nome, dentro do naipe escolhido) e situação no ciclo (ativo/inativo).
+  const [inst, setInst] = useState('')
+  const [situ, setSitu] = useState<'' | 'active' | 'inactive'>('')
+  const classMembers = useClassMembers(cycleId)
+  const activeIds = useMemo(() => new Set((classMembers.data ?? []).filter((r) => r.is_active).map((r) => r.member_id)), [classMembers.data])
+  const sectionOfInst = new Map((catalog.data?.all ?? []).map((i) => [i.name, i.section_id]))
 
   const key = ['attendance-grid', orgId, cycle?.starts_on, cycle?.ends_on]
   const grid = useQuery({
@@ -60,7 +66,14 @@ export function AttendanceTablePage() {
 
   const sectionFilter = effNaipe === 'mine' ? myIds : effNaipe ? new Set([effNaipe]) : null
   const presentIds = new Set((statuses.data ?? []).filter((s) => s.counts_as_present).map((s) => s.id))
-  const view = grid.data ? buildGrid(grid.data, { sections: sectionFilter, month, exclude: staff.data, presentIds }) : null
+  const instOptions = [...new Set((grid.data?.members ?? []).flatMap((m) => (m.instruments ?? '').split(', ').filter(Boolean)))]
+    .filter((n) => !sectionFilter || sectionFilter.has(sectionOfInst.get(n) ?? ''))
+    .sort((a, b) => a.localeCompare(b, 'pt-BR'))
+  const instEff = instOptions.includes(inst) ? inst : ''
+  const include = (m: GridMember) =>
+    (!instEff || (m.instruments ?? '').split(', ').includes(instEff))
+    && (!situ || (situ === 'active') === activeIds.has(m.id))
+  const view = grid.data ? buildGrid(grid.data, { sections: sectionFilter, month, exclude: staff.data, presentIds, include }) : null
 
   const setCell = useMutation({
     mutationFn: async (v: { activity: string; member: string; status: Status | null }) => {
@@ -105,12 +118,23 @@ export function AttendanceTablePage() {
 
   return (
     <div className="space-y-4">
-      <Card className="grid gap-2 p-3 sm:grid-cols-2">
+      <Card className="grid grid-cols-2 gap-2 p-3 lg:grid-cols-4">
         <div className="space-y-1.5"><Label htmlFor="pt-naipe">Naipe</Label>
           <Select id="pt-naipe" value={effNaipe} onChange={(e) => setNaipe(e.target.value)}>
             {myIds.size > 0 && <option value="mine">Meu grupo</option>}
             <option value="">Todos os naipes</option>
             {sections.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+          </Select></div>
+        <div className="space-y-1.5"><Label htmlFor="pt-inst">Instrumento</Label>
+          <Select id="pt-inst" value={instEff} onChange={(e) => setInst(e.target.value)}>
+            <option value="">Todos os instrumentos</option>
+            {instOptions.map((n) => <option key={n} value={n}>{n}</option>)}
+          </Select></div>
+        <div className="space-y-1.5"><Label htmlFor="pt-situ">Situação</Label>
+          <Select id="pt-situ" value={situ} onChange={(e) => setSitu(e.target.value as typeof situ)}>
+            <option value="">Ativos e inativos</option>
+            <option value="active">Ativos</option>
+            <option value="inactive">Inativos</option>
           </Select></div>
         <div className="space-y-1.5"><Label htmlFor="pt-mes">Mês</Label>
           <Select id="pt-mes" value={month} onChange={(e) => setMonth(e.target.value)}>
@@ -133,16 +157,17 @@ export function AttendanceTablePage() {
             <table className="w-full border-separate border-spacing-0 text-sm">
               <thead>
                 <tr>
-                  <th className="sticky left-0 z-10 min-w-[9rem] border-b bg-card px-2 py-2 text-left font-semibold">Aluno</th>
-                  <th className="sticky left-[9rem] z-10 border-b border-r bg-card px-2 py-2 text-center font-semibold">%</th>
+                  <th className="sticky left-0 z-10 w-36 min-w-36 max-w-36 border-b bg-card px-2 py-2 text-left font-semibold">Aluno</th>
+                  <th className="sticky left-36 z-10 w-14 min-w-14 whitespace-nowrap border-b border-r bg-card px-2 py-2 text-center font-semibold">%</th>
                   {view.cols.map((c) => (
                     <th key={c.id} className={cn('border-b px-1 py-1 text-center font-medium', !c.counts && 'text-muted-foreground')} title={c.title}>
                       <span className="block whitespace-nowrap">{c.label}</span>
                       {c.time && <span className="block text-xs font-normal text-muted-foreground">{c.time}</span>}
                       {canCount
-                        ? <button type="button" className={cn('mt-0.5 block w-full whitespace-nowrap rounded px-1 text-xs font-normal underline-offset-2 hover:underline', c.counts ? 'text-muted-foreground' : 'text-destructive')}
-                            onClick={() => setCounts.mutate({ activity: c.id, counts: !c.counts })}>{c.counts ? 'conta' : 'não conta'}</button>
-                        : !c.counts && <span className="block whitespace-nowrap text-xs font-normal text-destructive">não conta</span>}
+                        ? <button type="button" title={c.counts ? 'Conta no percentual. Toque para não contar.' : 'Não conta no percentual. Toque para voltar a contar.'}
+                            className={cn('mt-0.5 block w-full whitespace-nowrap rounded px-1 text-xs font-normal', c.counts ? 'text-muted-foreground hover:underline' : 'text-destructive line-through')}
+                            onClick={() => setCounts.mutate({ activity: c.id, counts: !c.counts })}>conta</button>
+                        : !c.counts && <span title="Não conta no percentual" className="block whitespace-nowrap text-xs font-normal text-destructive line-through">conta</span>}
                     </th>
                   ))}
                 </tr>
@@ -150,11 +175,11 @@ export function AttendanceTablePage() {
               <tbody>
                 {view.rows.map((r) => (
                   <tr key={r.id}>
-                    <td className="sticky left-0 z-10 min-w-[9rem] border-b bg-card px-2 py-1.5">
+                    <td className="sticky left-0 z-10 w-36 min-w-36 max-w-36 border-b bg-card px-2 py-1.5">
                       <MemberLink id={r.id} className="font-medium">{r.name}</MemberLink>
                       {r.instruments && <span className="block text-xs text-muted-foreground">{r.instruments}</span>}
                     </td>
-                    <td className={cn('sticky left-[9rem] z-10 border-b border-r bg-card px-2 text-center font-semibold', r.records ? pctClass(r.pct) : 'text-muted-foreground')}>
+                    <td className={cn('sticky left-36 z-10 w-14 min-w-14 whitespace-nowrap border-b border-r bg-card px-2 text-center font-semibold', r.records ? pctClass(r.pct) : 'text-muted-foreground')}>
                       {r.records ? `${r.pct}%` : '–'}
                     </td>
                     {view.cols.map((c) => {
@@ -176,7 +201,7 @@ export function AttendanceTablePage() {
             </table>
           </div>
           <p className="text-xs text-muted-foreground">
-            {(statuses.data ?? []).map((s) => `${s.name.charAt(0).toUpperCase()} = ${s.name}`).join(' · ')} · “·” = sem registro. O percentual só conta as datas marcadas como “conta”.
+            {(statuses.data ?? []).map((s) => `${s.name.charAt(0).toUpperCase()} = ${s.name}`).join(' · ')} · “·” = sem registro. Datas com “conta” tachado ficam fora do percentual.
           </p>
         </>
       )}

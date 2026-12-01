@@ -17,9 +17,9 @@ const monthLabel = (key: string) => { const m = MONTHS[Number(key.slice(5, 7)) -
  * Monta a grade. Linhas: quem tem registro e passa no filtro de naipe (sem os da equipe); colunas: só as aulas com
  * algum registro dessas linhas (no mês escolhido). Percentual = presentes ÷ registros, só nas datas que contam.
  */
-export function buildGrid(g: Grid, opts: { sections: Set<string> | null; month: string; exclude?: Set<string>; presentIds: Set<string> }) {
+export function buildGrid(g: Grid, opts: { sections: Set<string> | null; month: string; exclude?: Set<string>; presentIds: Set<string>; /** Filtro extra por pessoa (instrumento, situação). */ include?: (m: GridMember) => boolean }) {
   const months = [...new Set(g.activities.map((a) => a.date.slice(0, 7)))].sort().map((key) => ({ key, label: monthLabel(key) }))
-  const members = g.members.filter((m) => !opts.exclude?.has(m.id) && (!opts.sections || m.section_ids.some((s) => opts.sections!.has(s))))
+  const members = g.members.filter((m) => !opts.exclude?.has(m.id) && (!opts.sections || m.section_ids.some((s) => opts.sections!.has(s))) && (!opts.include || opts.include(m)))
   const memberIds = new Set(members.map((m) => m.id))
   const acts = g.activities.filter((a) => !opts.month || a.date.startsWith(opts.month))
   const actIds = new Set(acts.map((a) => a.id))
