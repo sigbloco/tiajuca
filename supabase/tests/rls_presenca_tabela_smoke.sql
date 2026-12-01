@@ -1,4 +1,4 @@
--- Teste: tabela de presença (migrations 20261201000001 e 20261201000002). Esperado: erro "TESTES_OK_ROLLBACK".
+-- Teste: tabela de presença (migrations 20261201040854 e 20261201040901). Esperado: erro "TESTES_OK_ROLLBACK".
 -- Professor/Monitor vê a presença de todos (inclusive fora do grupo); só a Direção marca data que não conta;
 -- data que não conta sai dos relatórios; aula que ainda não terminou não entra na tabela; integrante não abre a tabela.
 begin;
