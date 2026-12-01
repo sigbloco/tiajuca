@@ -4,7 +4,7 @@ Sistema do bloco em três partes: **site** público, **loja** pública e **área
 
 ## Stack
 
-React 19 + Vite 8 + TypeScript 7 + Tailwind 3 + TanStack Query + react-router 7 + Supabase JS (só a chave publishable). Testes: vitest (lógica pura e SQL de fumaça em `supabase/tests`). Edge Functions em Deno (Supabase). Deploy: Cloudflare Workers com assets (`wrangler.jsonc`, SPA fallback); o Worker (`worker/index.js`) só roda em `/` e `/site` (título/descrição da prévia do link) e junto com `public/_headers` aplica os cabeçalhos de segurança, inclusive a CSP.
+React 19 + Vite 8 + TypeScript 7 + Tailwind 3 + TanStack Query + react-router 7 + Supabase JS (só a chave publishable). Testes: vitest (lógica pura e SQL de fumaça em `supabase/tests`). Edge Functions em Deno (Supabase). Deploy: Cloudflare Workers com assets (`wrangler.jsonc`, SPA fallback), **automático a cada envio à `main` no GitHub** (o Cloudflare faz o build e publica; `wrangler deploy` manual não é preciso e é sobrescrito pela publicação automática); o Worker (`worker/index.js`) só roda em `/` e `/site` (título/descrição da prévia do link) e junto com `public/_headers` aplica os cabeçalhos de segurança, inclusive a CSP.
 
 Comandos: `npm run typecheck`, `npm test`, `npx vite build`, `npm audit`. Não há ESLint (de propósito: sem comentários `eslint-disable`).
 
@@ -81,7 +81,7 @@ Inativo: só o próprio cadastro e o pedido de reativação. Página Integrantes
 - Limites por IP usam `cf-connecting-ip` (funções e banco); nunca `x-forwarded-for`.
 - Erros de Edge Function não devolvem detalhe ao cliente.
 - Não versionar dados pessoais (`data-private/` é ignorado). Nada de nomes ou telefones reais em testes novos.
-- Não faça deploy em produção sem pedido; o usuário publica o site a partir da `main` e as Edge Functions entram por `deploy_edge_function`.
+- Não faça deploy em produção sem pedido. O site é publicado sozinho a cada envio à `main` (por isso, mergear na `main` = publicar); as Edge Functions entram por `deploy_edge_function`. Para conferir uma versão no ar, siga o `index-*.js` servido pelo site (os nomes dos arquivos do build do Cloudflare diferem do `dist` local).
 
 ## Pendências conhecidas
 
