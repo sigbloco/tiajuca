@@ -31,6 +31,7 @@ Comandos: `npm run typecheck`, `npm test`, `npx vite build`, `npm audit`. Não h
 - **Professor/Monitor:** um papel de acesso só (chave `professor`, nome "Professor/Monitor"); a função na equipe continua separada (`staff_assignments.staff_kind` professor/monitor/regente). Grupo = instrumentos/naipes das atribuições de professor ou monitor no ciclo atual; regente é simbólico (não dá acesso, não registra presença, não amplia grupo). Quem tem atribuição de professor ou monitor no ciclo atual registra presença de qualquer integrante.
 - **Reativação:** Professor/Monitor reativa inativo do próprio grupo; não inativa nem mexe fora dele.
 - **Backups:** só `backups.manage` (Direção/Titular); o restore ignora linhas de outra organização, não mexe em papéis nem em `user_id`.
+- **Ver como:** com pessoa real (com login) escolhida, o app manda `x-view-as` e o banco responde como ela (`view_uid()`, só aceito de quem tem `roles.manage` na organização inteira); só leitura (transação que grava é recusada e o app barra gravação direta em tabela); `log_view_as` registra na auditoria. Consultas que precisam do usuário real usam `REAL_IDENTITY` (`src/core/supabase.ts`). Perfil sem pessoa ou sem login: só a interface muda.
 - **Login:** só Google (o provedor e-mail/senha deve ficar desligado no painel do Supabase); o vínculo com o cadastro é por e-mail (`link_my_member_by_email`).
 
 ## Matriz de permissões (resumida; o banco impõe, o front só esconde)
