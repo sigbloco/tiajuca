@@ -45,6 +45,11 @@ describe('tabela de presença', () => {
     expect(nov.cols.map((c) => c.id)).toEqual(['a3', 'a4'])
     expect(nov.months.map((m) => m.label)).toEqual(['Outubro de 2026', 'Novembro de 2026'])
   })
+  it('filtro extra por pessoa (instrumento, situação)', () => {
+    const v = buildGrid(g, { sections: null, month: '', exclude: new Set(['p1']), presentIds, include: (m) => (m.instruments ?? '').split(', ').includes('Trompete') })
+    expect(v.rows.map((r) => r.id)).toEqual(['m2'])
+    expect(v.cols.map((c) => c.id)).toEqual(['a3'])
+  })
   it('toque na célula percorre os status e termina em "sem registro"', () => {
     const st = [{ id: 'P' }, { id: 'F' }, { id: 'J' }]
     expect(nextStatus(st, undefined)?.id).toBe('P')
