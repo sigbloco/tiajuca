@@ -12,6 +12,7 @@ const HomePage = lazy(() => import('@/modules/dashboard/HomePage').then((m) => (
 const CapacityPage = lazy(() => import('@/modules/capacity/CapacityPage').then((m) => ({ default: m.CapacityPage })))
 const WaitlistPage = lazy(() => import('@/modules/cycles/WaitlistPage').then((m) => ({ default: m.WaitlistPage })))
 const AttendanceListPage = lazy(() => import('@/modules/attendance/AttendanceListPage').then((m) => ({ default: m.AttendanceListPage })))
+const AttendanceTablePage = lazy(() => import('@/modules/attendance/AttendanceTablePage').then((m) => ({ default: m.AttendanceTablePage })))
 const AttendanceRosterPage = lazy(() => import('@/modules/attendance/AttendanceRosterPage').then((m) => ({ default: m.AttendanceRosterPage })))
 const EventsPage = lazy(() => import('@/modules/events/EventsPage').then((m) => ({ default: m.EventsPage })))
 const EventSettingsPage = lazy(() => import('@/modules/events/EventSettingsPage').then((m) => ({ default: m.EventSettingsPage })))
@@ -224,6 +225,7 @@ export const router = createBrowserRouter(
                     { path: 'relatorios', element: <ReportsPage /> },
                     { path: 'presenca', element: <AttendanceListPage mode="mine" /> },
                     { path: 'presenca/:activityId', element: <AttendanceRosterPage /> },
+                    { path: 'tabela-de-presenca', element: <AttendanceTablePage /> },
                     { path: 'vagas', element: <CapacityPage /> },
                     { path: 'lista-de-espera', element: <WaitlistPage /> },
                   ],

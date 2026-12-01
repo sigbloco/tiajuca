@@ -39,7 +39,7 @@ Comandos: `npm run typecheck`, `npm test`, `npx vite build`, `npm audit`. Não h
 |---|---|---|---|---|
 | Cadastro completo (e-mail, telefone, nascimento) | próprio | próprio | grupo | todos |
 | Dados sensíveis, Pix | próprios | próprios | próprios | todos (sensíveis só por RPC) |
-| Presença: ver / registrar | própria / — | própria / — | grupo / qualquer (com atribuição no ciclo atual) | toda / toda |
+| Presença: ver / registrar | própria / — | própria / — | todos (a tabela abre no grupo) / qualquer (com atribuição no ciclo atual) | toda / toda |
 | Cobranças, bolsas, categoria | só as próprias | idem | idem | gerenciar |
 | Eventos | visíveis | visíveis | + só equipe | gerenciar |
 | Repertório | ver | ver | ver | editar |

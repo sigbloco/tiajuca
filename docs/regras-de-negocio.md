@@ -61,8 +61,9 @@ Fonte da verdade: o banco de produção (Supabase `dzyvtqrxmladsxceqzud`). Muita
 
 ### 2.6 Presença (Oficina)
 - Chamada por evento com presença. Público do evento por naipe, instrumento, pessoa ou categoria (categorias combinadas com OU entre si e com E com o resto). Pessoa "fora da lista" pode ser incluída.
-- Quem registra: quem tem atribuição de professor ou monitor no ciclo atual registra para qualquer integrante (a chamada inteira); Direção para todos. Ter o papel Professor/Monitor sem atribuição na equipe do ciclo atual não registra presença. Ver presenças fora da chamada (relatórios, ficha) continua no escopo do grupo.
+- Quem registra: quem tem atribuição de professor ou monitor no ciclo atual registra para qualquer integrante (a chamada inteira); Direção para todos. Ter o papel Professor/Monitor sem atribuição na equipe do ciclo atual não registra presença. Ver presenças fora da chamada (relatórios, tabela, ficha): o Professor/Monitor vê as de todos (desde 01/12/2026); a Tabela de presença abre no grupo dele.
 - Relatórios por pessoa, evento, mês, instrumento e naipe (exigem `attendance.read` com escopo `group` ou `org`).
+- **Tabela de presença** (`attendance_grid`): alunos × aulas já encerradas (depois do horário de fim) do ciclo, percentual ao lado do nome, filtro por naipe (padrão: meu grupo) e mês; quem registra presença corrige tocando na célula. **Data que não conta** (`activities.counts_in_report`): só a Direção marca (`set_activity_counts`); sai do percentual da tabela e dos Relatórios.
 
 ### 2.7 Calendário, eventos e checklists
 - Eventos avulsos e recorrentes, com roteiro, público, rótulos, "tem presença?" e visibilidade (integrantes ou só equipe).
