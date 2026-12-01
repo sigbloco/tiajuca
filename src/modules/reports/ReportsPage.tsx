@@ -36,7 +36,7 @@ function monthsBetween(from: string, to: string): string[] {
 const monthLabel = (k: string) => `${k.slice(5)}/${k.slice(0, 4)}`
 const pctColor = (p: number) => (p < 60 ? 'text-destructive' : p < 80 ? 'text-warning' : 'text-success')
 
-/** Relatórios de presença no escopo de quem consulta (direção = todos; Professor/Monitor = seu grupo). */
+/** Relatórios de presença no escopo de quem consulta (Direção e Professor/Monitor: todos; datas que não contam ficam de fora). */
 export function ReportsPage() {
   const orgId = useOrgId()
   const { membership } = useOrganization()

@@ -1,6 +1,6 @@
 import {
   Award, Banknote, BarChart3, CircleDollarSign, Building2, CalendarDays, CalendarRange, ClipboardCheck, ClipboardList, Drum, FolderOpen, GraduationCap, History,
-  Globe, HandCoins, Home, PieChart, Hourglass, Music2, Palette, ShieldCheck, Store, Tags, TrendingDown, TrendingUp, Truck, UserRound, UserRoundCheck, Users, Wallet, type LucideIcon,
+  Globe, HandCoins, Home, PieChart, Hourglass, Music2, Palette, ShieldCheck, Store, Table2, Tags, TrendingDown, TrendingUp, Truck, UserRound, UserRoundCheck, Users, Wallet, type LucideIcon,
 } from 'lucide-react'
 import { hasPermission, type GrantedPermission, type PermissionKey, type PermissionScope } from '@/core/permissions'
 
@@ -48,6 +48,7 @@ export const NAV_ITEMS: NavItem[] = [
   { to: 'eventos', label: 'Calendário', icon: CalendarDays, permission: 'events.read' },
 
   { to: 'presenca', label: 'Presença', icon: ClipboardCheck, group: 'oficina', permission: 'attendance.record', description: 'Chamada dos ensaios e das aulas.' },
+  { to: 'tabela-de-presenca', label: 'Tabela de presença', icon: Table2, group: 'oficina', permission: 'attendance.read', minScope: 'group', description: 'Alunos e datas das aulas já encerradas; correção e datas que contam.' },
   { to: 'alunos', label: 'Alunos', icon: GraduationCap, group: 'oficina', permission: 'members.read', minScope: 'group', description: 'Quem está na oficina como aluno.' },
   // Vagas fica dentro de Naipes e instrumentos (botão na página), não no menu nem na Oficina.
   { to: 'vagas', label: 'Vagas', icon: UserRoundCheck, permission: 'capacity.read' },
