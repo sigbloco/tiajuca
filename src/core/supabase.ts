@@ -5,9 +5,35 @@ const anonKey = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined
 
 export const isSupabaseConfigured = Boolean(url && anonKey)
 
+// "Ver como" fiel: com uma pessoa escolhida, as consultas ao banco levam o cabeçalho x-view-as e o banco responde como ela
+// (só aceita de Titular/Direção, e só para leitura). Consultas que precisam do usuário real marcam REAL_IDENTITY.
+let viewAsMember: string | null = null
+export function setViewAsHeader(memberId: string | null) { viewAsMember = memberId }
+/** Cabeçalho que pede a identidade real numa consulta (ex.: a própria barra do "ver como"). Não chega ao servidor. */
+export const REAL_IDENTITY: [string, string] = ['x-view-as-skip', '1']
+export const VIEW_AS_READ_ONLY = 'No modo “ver como” nada é gravado. Saia da visualização para salvar.'
+
+export const viewAsFetch: typeof fetch = (input, init) => {
+  const href = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url
+  if (!href.includes('/rest/v1/')) return fetch(input, init)
+  const headers = new Headers(init?.headers ?? (input instanceof Request ? input.headers : undefined))
+  const real = headers.has(REAL_IDENTITY[0])
+  headers.delete(REAL_IDENTITY[0])
+  if (viewAsMember && !real) {
+    const method = (init?.method ?? (input instanceof Request ? input.method : 'GET')).toUpperCase()
+    // Gravar direto numa tabela: barrado aqui mesmo (as RPCs que gravam, o banco recusa).
+    if (method !== 'GET' && method !== 'HEAD' && !href.includes('/rest/v1/rpc/')) {
+      return Promise.resolve(new Response(JSON.stringify({ code: '42501', message: VIEW_AS_READ_ONLY, details: null, hint: null }), { status: 403, headers: { 'Content-Type': 'application/json' } }))
+    }
+    headers.set('x-view-as', viewAsMember)
+  }
+  return fetch(input, { ...init, headers })
+}
+
 // Somente a chave pública. A segurança real está nas políticas RLS do banco.
 export const supabase = createClient(url ?? 'http://localhost', anonKey ?? 'missing', {
   auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true },
+  global: { fetch: viewAsFetch },
 })
 
 export const DEFAULT_ORG_SLUG = (import.meta.env.VITE_DEFAULT_ORG_SLUG as string | undefined) ?? ''

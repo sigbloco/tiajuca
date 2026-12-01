@@ -9,6 +9,7 @@ const RULES: [RegExp, string][] = [
   [/same password|different from the old/i, 'A nova senha deve ser diferente da atual.'],
   [/token has expired|otp_expired|link.*expired/i, 'O link expirou. Solicite um novo.'],
   [/failed to fetch|networkerror|network request failed/i, 'Sem conexão com o servidor. Verifique sua internet.'],
+  [/modo “ver como”/i, 'No modo “ver como” nada é gravado. Saia da visualização para salvar.'],
   [/row-level security|permission denied|42501/i, 'Você não tem permissão para realizar esta ação.'],
   [/duplicate key|23505/i, 'Já existe um registro com estes dados.'],
 ]

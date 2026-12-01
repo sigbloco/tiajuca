@@ -5,7 +5,7 @@ import { useMemo, useRef, useEffect, useState } from 'react'
 import { Button, Select, cn } from '@/components/ui/primitives'
 import { useOrganization } from '@/core/organization'
 import { hasPermission } from '@/core/permissions'
-import { supabase } from '@/core/supabase'
+import { REAL_IDENTITY, supabase } from '@/core/supabase'
 import { useMemberStatus } from '@/modules/members/useMemberStatus'
 import { useCatalog } from '@/modules/structure/CatalogEditor'
 
@@ -15,7 +15,7 @@ interface Row {
 }
 interface Staff { member_id: string; staff_kind: 'professor' | 'monitor' | 'regente'; section_id: string | null; instrument_id: string | null }
 interface Cat { member_id: string; category_name: string }
-interface Person { id: string; name: string; label: string; virtual?: { key: string; roles: string[]; inactive?: boolean } }
+interface Person { id: string; name: string; label: string; account?: boolean; virtual?: { key: string; roles: string[]; inactive?: boolean } }
 
 /** Categorias de perfil para visualizar. "Titular" (eu mesmo) é o valor vazio: sai da visualização. */
 const CATEGORIES = [
@@ -32,7 +32,7 @@ const virtualRoles = (key: CatKey) => (key === 'direcao' ? ['direcao', 'integran
 
 /** Barra fixa no topo (só Titular/Direção): escolhe uma CATEGORIA e, depois, uma pessoa dela; a interface passa a mostrar o que ela veria. */
 export function ViewAsBar({ contained = false }: { /** Alinha o conteúdo à coluna do formulário (max-w-xl, com o mesmo respiro lateral). */ contained?: boolean } = {}) {
-  const { realMembership, viewAs, viewAsLoading, setViewAs } = useOrganization()
+  const { realMembership, viewAs, viewAsLoading, setViewAs, viewAsFaithful } = useOrganization()
   const allowed = !!realMembership && hasPermission(realMembership.permissions, 'roles.manage')
   const orgId = realMembership?.organization_id
   const sections = useCatalog('sections')
@@ -59,7 +59,7 @@ export function ViewAsBar({ contained = false }: { /** Alinha o conteúdo à col
     queryFn: async () => {
       const { data, error } = await supabase.from('members')
         .select('id, full_name, display_name, user_id, member_access_roles(revoked_at, access_roles(key))')
-        .eq('organization_id', orgId!).is('archived_at', null).order('full_name').limit(2000)
+        .eq('organization_id', orgId!).is('archived_at', null).order('full_name').limit(2000).setHeader(...REAL_IDENTITY)
       if (error) throw error
       return (data ?? []) as unknown as Row[]
     },
@@ -68,16 +68,16 @@ export function ViewAsBar({ contained = false }: { /** Alinha o conteúdo à col
     queryKey: ['view-as-staff', orgId],
     enabled: allowed,
     queryFn: async () => {
-      const { data, error } = await supabase.from('staff_assignments').select('member_id, staff_kind, section_id, instrument_id, cycles!inner(is_current)').eq('organization_id', orgId!).is('valid_to', null).eq('cycles.is_current', true)
+      const { data, error } = await supabase.from('staff_assignments').select('member_id, staff_kind, section_id, instrument_id, cycles!inner(is_current)').eq('organization_id', orgId!).is('valid_to', null).eq('cycles.is_current', true).setHeader(...REAL_IDENTITY)
       if (error) throw error
       return (data ?? []) as Staff[]
     },
   })
   const cats = useQuery({
-    queryKey: ['members', orgId, 'categories'],
+    queryKey: ['view-as-cats', orgId],
     enabled: allowed,
     queryFn: async () => {
-      const { data, error } = await supabase.rpc('list_member_categories', { p_org: orgId! })
+      const { data, error } = await supabase.rpc('list_member_categories', { p_org: orgId! }).setHeader(...REAL_IDENTITY)
       if (error) throw error
       return (data ?? []) as Cat[]
     },
@@ -99,7 +99,7 @@ export function ViewAsBar({ contained = false }: { /** Alinha o conteúdo à col
     const others = rows.filter((r) => r.id !== realMembership?.member_id && !rolesOf(r).has('titular'))
     const activeOthers = others.filter((r) => !isInactive(r.id))
     const isStaff = (r: Row) => rolesOf(r).has('professor')
-    const person = (r: Row, extra?: string): Person => ({ id: r.id, name: nameOf(r), label: extra ? `${nameOf(r)} · ${extra}` : nameOf(r) })
+    const person = (r: Row, extra?: string): Person => ({ id: r.id, name: nameOf(r), account: !!r.user_id, label: extra ? `${nameOf(r)} · ${extra}` : nameOf(r) })
     // Professor/Monitor: quem tem o papel ou atribuição de professor ou monitor no ciclo atual.
     const staffPeople = activeOthers
       .filter((r) => rolesOf(r).has('professor') || (staff.data ?? []).some((a) => a.member_id === r.id && teaches(a)))
@@ -123,7 +123,7 @@ export function ViewAsBar({ contained = false }: { /** Alinha o conteúdo à col
   const derived = viewAs ? CATEGORIES.find((c) => byCategory[c.key].some((p) => p.id === viewAs.member_id || (!!viewAs.virtual && p.virtual?.key === viewAs.virtual.key)))?.key : undefined
   const cat: CatKey | '' = viewAs ? (derived ?? (chosen || '')) : ''
   const catLabel = CATEGORIES.find((c) => c.key === cat)?.label
-  const apply = (p: Person | undefined) => setViewAs(p ? { member_id: p.id, display_name: p.name, ...(p.virtual ? { virtual: p.virtual } : {}) } : null)
+  const apply = (p: Person | undefined) => setViewAs(p ? { member_id: p.id, display_name: p.name, account: !!p.account, ...(p.virtual ? { virtual: p.virtual } : {}) } : null)
 
   return (
     <div ref={barRef} className={cn('border-b border-border px-3 py-1.5 text-sm', viewAs ? 'sticky top-0 z-50 bg-warning text-foreground' : 'relative bg-muted', contained && 'px-4')}>
@@ -163,7 +163,11 @@ export function ViewAsBar({ contained = false }: { /** Alinha o conteúdo à col
       {viewAs && (
         <p className="mt-1 text-xs">
           {viewAsLoading ? 'Carregando o acesso deste perfil' : 'Menus e telas seguem o acesso de um perfil'}{catLabel ? <>: <strong>{catLabel}</strong>{viewAs.virtual ? '' : <> · {viewAs.display_name}</>}</> : null}.
-          {' '}Dados e ações continuam sendo os <strong>seus</strong>: edite com cuidado.
+          {' '}{viewAsFaithful
+            ? <>Os dados também aparecem como <strong>{viewAs.display_name}</strong> vê. Nada é gravado: para salvar, volte a você.</>
+            : viewAs.virtual || viewAs.account === false
+              ? <>{viewAs.virtual ? 'Perfil sem pessoa' : 'Esta pessoa ainda não tem login'}: só a interface muda, os dados continuam os <strong>seus</strong>. Edite com cuidado.</>
+              : <>Dados e ações continuam sendo os <strong>seus</strong>: edite com cuidado.</>}
         </p>
       )}
       </div>

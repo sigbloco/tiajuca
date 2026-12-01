@@ -1,8 +1,8 @@
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { useAuth } from './auth'
 import { hasPermission, type GrantedPermission } from './permissions'
-import { supabase } from './supabase'
+import { REAL_IDENTITY, setViewAsHeader, supabase } from './supabase'
 import { applyTheme, type OrgTheme } from './theme'
 
 export interface Membership {
@@ -21,9 +21,11 @@ export interface Membership {
   inactive?: boolean
 }
 
-/** Pessoa que a direção está "visualizando como". Só muda o que a INTERFACE mostra: o banco continua respondendo ao usuário real. */
+/** Pessoa que a direção está "visualizando como". Com pessoa real e conta, o banco também responde como ela (só leitura); sem conta ou perfil sem pessoa, só a interface muda. */
 export interface ViewAsTarget {
   member_id: string; display_name: string
+  /** A pessoa tem conta (login): só assim o banco consegue responder como ela. */
+  account?: boolean
   /** Perfil sem pessoa: só os papéis (e, se inativo, o acesso limitado) são simulados; os dados continuam os seus. */
   virtual?: { key: string; roles: string[]; inactive?: boolean }
 }
@@ -39,6 +41,8 @@ interface OrgContextValue {
   /** true enquanto as permissões da pessoa escolhida ainda estão sendo carregadas. */
   viewAsLoading: boolean
   setViewAs: (t: ViewAsTarget | null) => void
+  /** true quando os dados também vêm como a pessoa escolhida (não só a interface). */
+  viewAsFaithful: boolean
 }
 
 const OrgContext = createContext<OrgContextValue | null>(null)
@@ -55,10 +59,10 @@ export function useMemberships() {
       // Entrada só com Google: quem tem cadastro com o mesmo e-mail é vinculado sozinho (o servidor confere e-mail verificado).
       const uid = session!.user.id
       if (!linkedUsers.has(uid)) {
-        const { error: linkError } = await supabase.rpc('link_my_member_by_email')
+        const { error: linkError } = await supabase.rpc('link_my_member_by_email').setHeader(...REAL_IDENTITY)
         if (!linkError) linkedUsers.add(uid)
       }
-      const { data, error } = await supabase.rpc('get_my_memberships')
+      const { data, error } = await supabase.rpc('get_my_memberships').setHeader(...REAL_IDENTITY)
       if (error) throw error
       return (data ?? []) as Membership[]
     },
@@ -79,7 +83,7 @@ const SCOPE_RANK: Record<Scope, number> = { own: 1, group: 2, org: 3 }
 
 /** Permissões de um conjunto de papéis do bloco (para visualizar como um perfil que ninguém ocupa). */
 export async function loadRolesAccess(orgId: string, roleKeys: string[], ownOnly: boolean): Promise<TargetAccess> {
-  const { data, error } = await supabase.from('access_roles').select('key, rank, role_permissions(permission_key, scope)').eq('organization_id', orgId).in('key', roleKeys)
+  const { data, error } = await supabase.from('access_roles').select('key, rank, role_permissions(permission_key, scope)').eq('organization_id', orgId).in('key', roleKeys).setHeader(...REAL_IDENTITY)
   if (error) throw error
   interface RoleRow { key: string; rank: number; role_permissions: { permission_key: string; scope: Scope }[] }
   const rows = (data ?? []) as unknown as RoleRow[]
@@ -99,6 +103,7 @@ async function loadTargetAccess(memberId: string): Promise<TargetAccess> {
     .select('access_roles(key, rank, role_permissions(permission_key, scope))')
     .eq('member_id', memberId)
     .is('revoked_at', null)
+    .setHeader(...REAL_IDENTITY)
   if (error) throw error
   interface RoleRow { key: string; rank: number; role_permissions: { permission_key: string; scope: Scope }[] }
   const rows = ((data ?? []) as unknown as { access_roles: RoleRow | null }[]).map((r) => r.access_roles).filter((r): r is RoleRow => !!r)
@@ -152,9 +157,21 @@ export function OrganizationProvider({ slug, children }: { slug: string; childre
     if (membership) applyTheme(membership.theme)
   }, [membership])
 
+  // "Ver como" fiel: com a pessoa (com conta) escolhida e o acesso dela carregado, o banco passa a responder como ela.
+  // Registra na auditoria e refaz as consultas da tela (o cache tinha os dados do usuário real).
+  const qc = useQueryClient()
+  const faithfulId = target && !target.virtual && target.account && access.data ? target.member_id : null
+  useEffect(() => {
+    setViewAsHeader(faithfulId)
+    if (faithfulId) supabase.rpc('log_view_as', { p_member: faithfulId }).setHeader(...REAL_IDENTITY).then(() => undefined)
+    const keep = new Set(['memberships', 'view-as-access', 'view-as-people', 'view-as-staff', 'view-as-cats'])
+    void qc.invalidateQueries({ predicate: (q) => !keep.has(String(q.queryKey[0])) })
+    return () => setViewAsHeader(null)
+  }, [faithfulId, qc])
+
   const value = useMemo(() => ({
-    memberships, membership, loading: isLoading, realMembership: real, viewAs: target, viewAsLoading: !!target && access.isLoading, setViewAs,
-  }), [memberships, membership, isLoading, real, target, access.isLoading, setViewAs])
+    memberships, membership, loading: isLoading, realMembership: real, viewAs: target, viewAsLoading: !!target && access.isLoading, setViewAs, viewAsFaithful: !!faithfulId,
+  }), [memberships, membership, isLoading, real, target, access.isLoading, setViewAs, faithfulId])
   return <OrgContext.Provider value={value}>{children}</OrgContext.Provider>
 }
 
