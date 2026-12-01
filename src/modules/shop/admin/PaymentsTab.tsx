@@ -69,8 +69,8 @@ function SettingsFormView({ initial, initialShopName }: { initial: ShopSettings;
       <Card className="space-y-3 p-4">
         <h3 className="font-bold">Reserva e privacidade</h3>
         <div className="grid gap-3 sm:grid-cols-2">
-          <div className="space-y-1.5"><Label htmlFor="rs-h">Reserva sem pagamento (horas)</Label>
-            <Input id="rs-h" inputMode="numeric" value={f.reservationHours} onChange={(e) => set({ reservationHours: e.target.value.replace(/\D/g, '') })} />
+          <div className="space-y-1.5"><Label htmlFor="rs-h">Reserva sem pagamento (dias)</Label>
+            <Input id="rs-h" inputMode="numeric" value={f.reservationDays} onChange={(e) => set({ reservationDays: e.target.value.replace(/\D/g, '') })} />
             <p className="text-sm text-muted-foreground">Depois desse prazo, pedido que não pagou é cancelado e o estoque volta. Vale para os próximos pedidos.</p></div>
           <div className="space-y-1.5"><Label htmlFor="rs-y">Guarda dos dados (anos)</Label>
             <Input id="rs-y" inputMode="numeric" value={f.retentionYears} onChange={(e) => set({ retentionYears: e.target.value.replace(/\D/g, '') })} />

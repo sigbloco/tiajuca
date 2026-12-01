@@ -24,6 +24,7 @@ export function CheckoutPage() {
   const navigate = useNavigate()
   const methods = availableMethods(store.payment_methods)
   const fees = creditFees(store.credit_fees_pct)
+  const reservaDias = Math.max(1, Math.ceil(store.reservation_hours / 24))
   const meta = session?.user.user_metadata as { full_name?: string } | undefined
   const [f, setF] = useState({
     name: meta?.full_name ?? '', phone: '', email: session?.user.email ?? '',
@@ -172,7 +173,7 @@ export function CheckoutPage() {
               </div>
             ))}
           </div>
-          <p className="rounded-lg bg-muted p-3 text-sm">O pagamento é <strong>antecipado e integral</strong>. Os itens ficam reservados por {store.reservation_hours} horas aguardando o pagamento.{store.pix?.beneficiary && <> No pagamento, o recebedor aparece como <strong>{store.pix.beneficiary}</strong>, que recebe pelo {store.org.name}: pode pagar tranquilo.</>}</p>
+          <p className="rounded-lg bg-muted p-3 text-sm">O pagamento é <strong>antecipado e integral</strong>. Os itens ficam reservados por {reservaDias} {reservaDias === 1 ? 'dia' : 'dias'} aguardando o pagamento.{store.pix?.beneficiary && <> No pagamento, o recebedor aparece como <strong>{store.pix.beneficiary}</strong>, que recebe pelo {store.org.name}: pode pagar tranquilo.</>}</p>
         </Card>
 
         <Card className="space-y-3 p-4">
