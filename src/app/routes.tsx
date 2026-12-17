@@ -3,9 +3,9 @@ import { Navigate, Outlet, createBrowserRouter, useLocation, useParams } from 'r
 import { LoadingScreen } from '@/components/shared/LoadingScreen'
 import { isSigningOut, takePostLoginPath, useAuth } from '@/core/auth'
 import { OrganizationProvider, useMemberships, useOrganization } from '@/core/organization'
-import { currentArea, isExternal, siteHome } from '@/core/hosts'
+import { currentArea, isExternal, siteHome, siteUrl } from '@/core/hosts'
 import { DEFAULT_ORG_SLUG, isSupabaseConfigured } from '@/core/supabase'
-import { MembersLoginPage, NoOrganizationPage } from '@/modules/auth/pages'
+import { NoOrganizationPage } from '@/modules/auth/pages'
 import { LandingPage } from '@/modules/site/LandingPage'
 import { RouteError } from './RouteError'
 
@@ -115,7 +115,8 @@ function RequireAuth() {
   if (!session && isSigningOut()) return <GoTo to={members ? siteHome() : '/'} />
   if (session) return <Outlet />
   const back = encodeURIComponent(pathname + search)
-  return <Navigate to={members ? `/entrar?voltar=${back}` : `/?entrar=1&voltar=${back}`} replace />
+  // Sem login: a janela de login do site (no subdomínio dos integrantes, o site é outro endereço); entrando, volta para esta página.
+  return <GoTo to={members ? siteUrl(`/?entrar=1&voltar=${back}`) : `/?entrar=1&voltar=${back}`} />
 }
 
 function OrgRoute() {
@@ -284,9 +285,9 @@ const shopRoutes = [
   { path: '*', element: <Navigate to="/" replace /> },
 ]
 
-/** Subdomínio dos integrantes: a área na raiz, com login próprio (a sessão vale só neste endereço). */
+/** Subdomínio dos integrantes: a área na raiz. O login é a janela do site, que devolve a pessoa já logada aqui (a sessão vale só neste endereço). */
 const memberRoutes = [
-  { path: '/entrar', element: <MembersLoginPage /> },
+  { path: '/entrar', element: <GoTo to={siteUrl('/?entrar=1')} /> },
   {
     element: <RequireAuth />,
     children: [

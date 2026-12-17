@@ -38,7 +38,6 @@ describe('hostRedirect', () => {
     expect(hostRedirect('bloco.com.br', '/bloco/fotos', cfg)).toBeNull()
     expect(hostRedirect('loja.bloco.com.br', '/produto/camisa', cfg)).toBeNull()
     expect(hostRedirect('integrantes.bloco.com.br', '/presenca/123?naipe=a', cfg)).toBeNull()
-    expect(hostRedirect('integrantes.bloco.com.br', '/entrar?voltar=%2Fperfil', cfg)).toBeNull()
   })
 
   it('links antigos da loja vão para o subdomínio da loja', () => {
@@ -64,10 +63,13 @@ describe('hostRedirect', () => {
     expect(hostRedirect('loja.bloco.com.br', '/bloco/fotos', cfg)).toBe('https://bloco.com.br/bloco/fotos')
   })
 
-  it('o login vai para a área dos integrantes', () => {
-    expect(hostRedirect('bloco.com.br', '/?entrar=1', cfg)).toBe('https://integrantes.bloco.com.br/entrar')
-    expect(hostRedirect('bloco.com.br', '/entrar', cfg)).toBe('https://integrantes.bloco.com.br/entrar')
-    expect(hostRedirect('integrantes.bloco.com.br', '/cadastro', cfg)).toBe('https://integrantes.bloco.com.br/entrar')
+  it('o login é a janela do site', () => {
+    expect(hostRedirect('bloco.com.br', '/?entrar=1', cfg)).toBeNull()
+    expect(hostRedirect('bloco.com.br', '/?entrar=1&voltar=%2Fperfil', cfg)).toBeNull()
+    expect(hostRedirect('bloco.com.br', '/entrar', cfg)).toBe('https://bloco.com.br/?entrar=1')
+    expect(hostRedirect('integrantes.bloco.com.br', '/cadastro', cfg)).toBe('https://bloco.com.br/?entrar=1')
+    expect(hostRedirect('integrantes.bloco.com.br', '/entrar', cfg)).toBe('https://bloco.com.br/?entrar=1')
+    expect(hostRedirect('integrantes.bloco.com.br', '/entrar?voltar=%2Fpresenca%3Fdia%3D1', cfg)).toBe('https://bloco.com.br/?entrar=1&voltar=%2Fpresenca%3Fdia%3D1')
   })
 
   it('endereços não oficiais (workers.dev, www) levam ao oficial', () => {

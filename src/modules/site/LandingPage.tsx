@@ -6,7 +6,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { LoginPopup } from '@/modules/auth/LoginPopup'
 import { useMemberships } from '@/core/organization'
 import { Skeleton } from '@/components/ui/primitives'
-import { currentArea, membersUrl, photosUrl, shopUrl, siteUrl } from '@/core/hosts'
+import { currentArea, hasMembersHint, membersUrl, photosUrl, shopUrl, siteUrl } from '@/core/hosts'
 import { DEFAULT_ORG_SLUG, supabase } from '@/core/supabase'
 import type { OrgTheme } from '@/core/theme'
 import { areaOverrides, mix, resolveColors } from '@/core/themeModel'
@@ -57,8 +57,11 @@ export function LandingPage() {
   const [loginOpen, setLoginOpen] = useState(params.has('entrar'))
   const closeLogin = (o: boolean) => { setLoginOpen(o); if (!o && params.has('entrar')) { params.delete('entrar'); params.delete('voltar'); setParams(params, { replace: true }) } }
   const { data: mine } = useMemberships()
-  // Com subdomínios, o login fica na área dos integrantes: o botão do site só leva para lá.
+  // Com subdomínios, a sessão fica na área dos integrantes (o site não a enxerga): com o aviso de login deste aparelho o botão leva
+  // direto para lá; sem ele, abre a janela, e o Google devolve a pessoa já logada na área (na página pedida, se veio de lá).
   const split = currentArea() !== 'legacy'
+  const goStraight = split ? hasMembersHint() : !!(session && mine?.length)
+  const loginReturn = split ? membersUrl(DEFAULT_ORG_SLUG, safeBack(params.get('voltar')).replace(/^\/$/, ''), true) : params.get('voltar') ? safeBack(params.get('voltar')) : `/${DEFAULT_ORG_SLUG}`
   useEffect(() => {
     if (!data) return
     applyBrandToDocument({ name: data.org.name, logo_path: data.org.logo_path })
@@ -69,8 +72,7 @@ export function LandingPage() {
 
   if (isLoading) return <main className="mx-auto max-w-md space-y-4 px-4 py-10"><Skeleton className="mx-auto h-32 w-32 rounded-full" /><Skeleton className="h-8" /><Skeleton className="h-24" /></main>
   if (isError || !data) {
-    if (split) return <main className="mx-auto max-w-md px-4 py-16 text-center"><Link to={membersUrl(DEFAULT_ORG_SLUG)} className="font-semibold text-primary underline">Entrar</Link></main>
-    return <main className="mx-auto max-w-md px-4 py-16 text-center"><button type="button" onClick={() => setLoginOpen(true)} className="font-semibold text-primary underline">Entrar</button><LoginPopup open={loginOpen} onOpenChange={closeLogin} /></main>
+    return <main className="mx-auto max-w-md px-4 py-16 text-center"><button type="button" onClick={() => setLoginOpen(true)} className="font-semibold text-primary underline">Entrar</button><LoginPopup open={loginOpen} onOpenChange={closeLogin} returnTo={loginReturn} /></main>
   }
   const { org, site } = data
   const slug = org.slug
@@ -145,8 +147,8 @@ export function LandingPage() {
               {k === 'release' && site.show_release !== false && site.release_url && (
                 <Under on={under('release')} href={site.release_url} className={`${pill} bg-card text-foreground ${site.shake_button === 'release' ? 'animate-attention trim-ring' : ''}`}><Newspaper className="h-5 w-5" /> {site.release_label || 'Release'}{under('release') && chip}</Under>
               )}
-              {k === 'login' && site.show_login !== false && (split || (session && mine?.length)
-                ? <Link to={membersUrl(mine?.[0]?.slug ?? slug)} className={`${pill} bg-card text-foreground ${split && site.shake_button === 'login' ? 'animate-attention trim-ring' : ''}`}><LogIn className="h-5 w-5" /> {site.login_label || 'Área dos integrantes'}</Link>
+              {k === 'login' && site.show_login !== false && (goStraight
+                ? <Link to={membersUrl(mine?.[0]?.slug ?? slug)} className={`${pill} bg-card text-foreground ${site.shake_button === 'login' ? 'animate-attention trim-ring' : ''}`}><LogIn className="h-5 w-5" /> {site.login_label || 'Área dos integrantes'}</Link>
                 : <button type="button" onClick={() => setLoginOpen(true)} className={`${pill} bg-card text-foreground ${site.shake_button === 'login' ? 'animate-attention trim-ring' : ''}`}><LogIn className="h-5 w-5" /> {site.login_label || 'Área dos integrantes'}</button>)}
             </Fragment>
           ))}
@@ -171,7 +173,7 @@ export function LandingPage() {
 
         <footer className="space-y-1 pt-4 text-center text-xs text-muted-foreground"><p>{org.name}</p><p><Link to={siteUrl('/privacidade')} className="hover:underline">Política de privacidade</Link></p></footer>
       </div>
-      <LoginPopup open={loginOpen} onOpenChange={closeLogin} returnTo={params.get('voltar') ? safeBack(params.get('voltar')) : `/${slug}`} onSignedIn={() => { const b = params.get('voltar'); if (b) navigate(safeBack(b), { replace: true }) }} />
+      <LoginPopup open={loginOpen} onOpenChange={closeLogin} returnTo={loginReturn} onSignedIn={() => { const b = params.get('voltar'); if (b) navigate(safeBack(b), { replace: true }) }} />
     </main>
   )
 }

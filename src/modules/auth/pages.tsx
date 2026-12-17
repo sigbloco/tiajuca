@@ -1,24 +1,12 @@
 import { RichText } from '@/components/shared/RichText'
 import { useQuery } from '@tanstack/react-query'
 import { Globe, LogOut, Store } from 'lucide-react'
-import { Link, Navigate, useSearchParams } from 'react-router-dom'
-import { toast } from 'sonner'
+import { Link } from 'react-router-dom'
 import { Button } from '@/components/ui/primitives'
 import { useAuth } from '@/core/auth'
-import { friendlyError } from '@/core/errors'
-import { shopUrl, siteHome, siteUrl } from '@/core/hosts'
+import { shopUrl, siteHome } from '@/core/hosts'
 import { DEFAULT_ORG_SLUG, supabase } from '@/core/supabase'
 import { AuthLayout } from './AuthLayout'
-
-/** Única forma de entrar: conta Google. Quem chega ao bloco vem pelos formulários de inscrição, não por cadastro aberto. */
-export function GoogleButton({ next }: { next?: string }) {
-  const { signInWithGoogle } = useAuth()
-  return (
-    <Button type="button" variant="outline" className="w-full" onClick={() => signInWithGoogle(next).catch((e) => toast.error(friendlyError(e)))}>
-      Continuar com Google
-    </Button>
-  )
-}
 
 /**
  * Quem entra com o Google e ainda não tem cadastro ligado (ou é só integrante) vê sempre a tela "em construção":
@@ -50,17 +38,3 @@ export function NoOrganizationPage() {
   )
 }
 
-/** Login da área dos integrantes, no subdomínio dela (a sessão vale só neste endereço). Entrando, volta para a página pedida. */
-export function MembersLoginPage() {
-  const { session, loading } = useAuth()
-  const [params] = useSearchParams()
-  const v = params.get('voltar')
-  const back = v && v.startsWith('/') && !v.startsWith('//') ? v : '/'
-  if (!loading && session) return <Navigate to={back} replace />
-  return (
-    <AuthLayout title="Área dos integrantes" subtitle="Entre com a conta Google do seu cadastro no bloco.">
-      <GoogleButton next={back} />
-      <p className="mt-3 text-center text-xs text-muted-foreground">Veja a <Link to={siteUrl('/privacidade')} className="font-semibold hover:underline">política de privacidade</Link>.</p>
-    </AuthLayout>
-  )
-}
