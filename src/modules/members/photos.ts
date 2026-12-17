@@ -25,27 +25,14 @@ export function neutralTone(name: string | null | undefined): { bg: string; fg: 
 }
 
 const BUCKET = 'member-photos'
-const SIZE = 512
+/** Lado da foto enviada, em pixels (já enquadrada pelo ImageFramer). */
+export const PHOTO_SIZE = 512
 
-/** Recorta o centro em quadrado e reduz (512 px, WebP): a foto fica leve e já em círculo no app. */
-export async function cropToSquare(file: File): Promise<Blob> {
-  if (!/^image\/(png|jpe?g|webp)$/.test(file.type)) throw new Error('Use uma imagem PNG, JPG ou WebP.')
-  const bmp = await createImageBitmap(file, { imageOrientation: 'from-image' })
-  const side = Math.min(bmp.width, bmp.height)
-  const canvas = document.createElement('canvas')
-  canvas.width = SIZE; canvas.height = SIZE
-  const ctx = canvas.getContext('2d')
-  if (!ctx) throw new Error('Não foi possível preparar a imagem.')
-  ctx.drawImage(bmp, (bmp.width - side) / 2, (bmp.height - side) / 2, side, side, 0, 0, SIZE, SIZE)
-  bmp.close()
-  const blob = await new Promise<Blob | null>((res) => canvas.toBlob(res, 'image/webp', 0.85))
-  if (!blob) throw new Error('Não foi possível preparar a imagem.')
-  return blob
-}
+/** Só fotos que o navegador sabe recortar. */
+export const isPhotoFile = (file: File) => /^image\/(png|jpe?g|webp)$/.test(file.type)
 
-/** Envia a foto (já cortada), grava o caminho e apaga a anterior. */
-export async function saveMemberPhoto(orgId: string, memberId: string, file: File): Promise<void> {
-  const blob = await cropToSquare(file)
+/** Envia a foto (já enquadrada e reduzida), grava o caminho e apaga a anterior. */
+export async function saveMemberPhoto(orgId: string, memberId: string, blob: Blob): Promise<void> {
   const path = `${orgId}/${memberId}/${Date.now()}.webp`
   const up = await supabase.storage.from(BUCKET).upload(path, blob, { contentType: blob.type || 'image/webp', upsert: false })
   if (up.error) throw up.error

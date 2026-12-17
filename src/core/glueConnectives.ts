@@ -5,8 +5,8 @@
  */
 const NBSP = ' '
 const CONNECTIVES = 'a|o|as|os|um|uma|de|da|do|das|dos|e|em|no|na|nos|nas|ao|aos|à|às|com|por|para|pra|ou|que|se|sem|sob|até'
-// Espaço comum (não o NBSP) depois de um conectivo isolado.
-const RE = new RegExp(`(^|[ \\t\\n(])(${CONNECTIVES})[ \\t\\n]+(?=\\S)`, 'gi')
+// Espaço comum (não o NBSP) depois de um conectivo isolado; o conectivo pode vir logo após outro já colado ("para o zoom").
+const RE = new RegExp(`(^|[ \\t\\n(${NBSP}])(${CONNECTIVES})[ \\t\\n]+(?=\\S)`, 'gi')
 const SKIP = new Set(['SCRIPT', 'STYLE', 'TEXTAREA', 'INPUT', 'CODE', 'PRE'])
 
 function glue(root: Node) {

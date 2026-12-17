@@ -7,6 +7,7 @@ import { toast } from 'sonner'
 import { listProducts } from '@/modules/shop/admin/service'
 import { AlbumsTab } from './AlbumsTab'
 import { ButtonRow } from '@/components/shared/ButtonRow'
+import { ImageFramer } from '@/components/shared/ImageFramer'
 import { useProgressive } from '@/components/shared/LoadMore'
 import { useHoldReorder } from '@/core/holdReorder'
 import { useRegisterCrumb } from '@/core/breadcrumb'
@@ -41,6 +42,7 @@ export function SiteSettings() {
   const siteColors = resolveColors(membership?.theme, 'site')
   const qc = useQueryClient()
   const fileRef = useRef<HTMLInputElement>(null)
+  const [picked, setPicked] = useState<File | null>(null)
   const { data, isLoading } = useQuery({
     queryKey: ['site-settings', orgId],
     queryFn: async () => {
@@ -91,7 +93,8 @@ export function SiteSettings() {
   latest.current = { f, dirty, invalid }
   useEffect(() => () => { const c = latest.current; if (c.dirty && !c.invalid) void write(c.f).then(refresh) }, [])
   const upload = useMutation({
-    mutationFn: async (file: File) => {
+    // SVG (logo) sobe como está; as outras chegam já enquadradas pelo ImageFramer, em WebP.
+    mutationFn: async (file: Blob) => {
       if (!/^image\/(png|jpe?g|webp|svg\+xml)$/.test(file.type)) throw new Error('Use uma imagem SVG, PNG, JPG ou WebP.')
       if (file.size > 5 * 1024 * 1024) throw new Error('A imagem passa de 5 MB.')
       const ext = file.type.includes('svg') ? 'svg' : file.type.includes('png') ? 'png' : file.type.includes('webp') ? 'webp' : 'jpg'
@@ -156,10 +159,11 @@ export function SiteSettings() {
           <img src={f.photo_url || membership?.logo_path || '/brand/tiajuca.png'} alt="Foto da página" className="h-24 w-24 rounded-full object-cover ring-2 ring-border" />
           <div className="space-y-2">
             <input ref={fileRef} type="file" accept="image/svg+xml,image/png,image/jpeg,image/webp" className="sr-only" aria-label="Escolher foto"
-              onChange={(e) => { const file = e.target.files?.[0]; if (file) upload.mutate(file); e.target.value = '' }} />
+              onChange={(e) => { const file = e.target.files?.[0]; e.target.value = ''; if (!file) return; if (/^image\/(png|jpe?g|webp)$/.test(file.type)) setPicked(file); else upload.mutate(file) }} />
+            <ImageFramer file={picked} size={800} title="Enquadrar a foto da página" onCancel={() => setPicked(null)} onDone={(blob) => { setPicked(null); upload.mutate(blob) }} />
             <Button type="button" variant="outline" disabled={upload.isPending} onClick={() => fileRef.current?.click()}><Upload className="h-4 w-4" /> {upload.isPending ? 'Enviando' : 'Trocar foto'}</Button>
             {f.photo_url && <Button type="button" variant="ghost" onClick={() => setF({ ...f, photo_url: null })}>Usar a logo do bloco</Button>}
-            <p className="text-xs text-muted-foreground">SVG, PNG, JPG ou WebP, até 5 MB. Aparece em círculo.</p>
+            <p className="text-xs text-muted-foreground">SVG, PNG, JPG ou WebP. Aparece em círculo: PNG, JPG e WebP você enquadra antes de enviar.</p>
           </div>
         </div>
         <div className="space-y-1.5"><label className="flex items-center gap-2 text-sm font-medium"><input type="checkbox" className="h-5 w-5" checked={f.rays_outline ?? true} onChange={(e) => setF({ ...f, rays_outline: e.target.checked })} /> Contorno na logo</label>
