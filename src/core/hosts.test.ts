@@ -13,6 +13,18 @@ describe('areaOf', () => {
   })
 })
 
+describe('fotos em subdomínio próprio', () => {
+  const withPhotos: HostConfig = { ...cfg, photos: 'fotos.bloco.com.br' }
+  it('as fotos ficam na raiz do subdomínio delas', () => {
+    expect(areaOf('fotos.bloco.com.br', withPhotos)).toBe('photos')
+    expect(hostRedirect('fotos.bloco.com.br', '/', withPhotos)).toBeNull()
+    expect(hostRedirect('bloco.com.br', '/bloco/fotos', withPhotos)).toBe('https://fotos.bloco.com.br/')
+    expect(hostRedirect('fotos.bloco.com.br', '/bloco/fotos', withPhotos)).toBe('https://fotos.bloco.com.br/')
+    expect(hostRedirect('fotos.bloco.com.br', '/site', withPhotos)).toBe('https://bloco.com.br/site')
+    expect(hostRedirect('fotos.bloco.com.br', '/bloco/loja', withPhotos)).toBe('https://loja.bloco.com.br/')
+  })
+})
+
 describe('hostRedirect', () => {
   it('não mexe sem configuração nem em localhost', () => {
     expect(hostRedirect('bloco.com.br', '/bloco/loja', null)).toBeNull()

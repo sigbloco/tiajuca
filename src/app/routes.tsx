@@ -268,6 +268,12 @@ const siteRoutes = [
   { path: '*', element: <Navigate to="/" replace /> },
 ]
 
+/** Subdomínio de fotos: os álbuns públicos na raiz. */
+const photosRoutes = [
+  { path: '/', element: <AlbumsPage /> },
+  { path: '*', element: <Navigate to="/" replace /> },
+]
+
 /** Subdomínio da loja: a vitrine na raiz. */
 const shopRoutes = [
   { path: '/', element: <ShopLayout />, children: shopChildren },
@@ -287,7 +293,7 @@ const memberRoutes = [
   { path: '*', element: <Navigate to="/" replace /> },
 ]
 
-const areaRoutes = AREA === 'site' ? siteRoutes : AREA === 'shop' ? shopRoutes : AREA === 'members' ? memberRoutes : legacyRoutes
+const areaRoutes = AREA === 'site' ? siteRoutes : AREA === 'shop' ? shopRoutes : AREA === 'members' ? memberRoutes : AREA === 'photos' ? photosRoutes : legacyRoutes
 
 export const router = createBrowserRouter(
   isSupabaseConfigured
