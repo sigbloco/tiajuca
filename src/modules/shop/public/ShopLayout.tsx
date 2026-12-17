@@ -4,7 +4,8 @@ import { LogIn, LogOut, ShoppingCart } from 'lucide-react'
 import { useEffect } from 'react'
 import { Link, Outlet, useLocation, useParams } from 'react-router-dom'
 import { OrgLogo } from '@/components/shared/OrgLogo'
-import { Button, Card, Skeleton } from '@/components/ui/primitives'
+import { LoadingPage } from '@/components/shared/LoadingScreen'
+import { Button, Card } from '@/components/ui/primitives'
 import { useAuth } from '@/core/auth'
 import { DEFAULT_ORG_SLUG } from '@/core/supabase'
 import { useAreaTheme } from '@/core/useAreaTheme'
@@ -100,7 +101,7 @@ function Shell() {
 export function ShopLayout() {
   const { orgSlug = DEFAULT_ORG_SLUG } = useParams() // no subdomínio da loja o endereço não traz o slug
   const q = useQuery({ queryKey: ['shop', 'store', orgSlug], queryFn: () => fetchStore(orgSlug), staleTime: 15_000 })
-  if (q.isLoading) return <div className="mx-auto max-w-5xl space-y-3 p-6"><Skeleton className="h-12" /><Skeleton className="h-64" /></div>
+  if (q.isLoading) return <LoadingPage /> // a mesma tela de carregando da abertura (sem piscar para esqueletos cinza)
   if (q.isError) return <main className="mx-auto max-w-xl p-6"><Card className="p-6">Não foi possível carregar a loja agora. Tente novamente em instantes.</Card></main>
   if (!q.data) return <main className="mx-auto max-w-xl p-6"><Card className="p-6">Loja não encontrada.</Card></main>
   return (

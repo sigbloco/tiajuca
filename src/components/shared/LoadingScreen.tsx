@@ -1,4 +1,4 @@
-import { useLayoutEffect, useMemo, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useState, type ReactNode } from 'react'
 import { OrgLogo } from '@/components/shared/OrgLogo'
 import { readBrandOrDefault } from '@/core/brand'
 import { applyTheme } from '@/core/theme'
@@ -53,8 +53,12 @@ if (typeof window !== 'undefined') {
   if (logo && !readCachedLogo(logo)) { new Image().src = logo; brandLogo(logo) }
 }
 
-/** Começo do giro dos raios (abertura do app): cada tela de carregando nova continua do mesmo ângulo, em vez de voltar ao começo. */
-const raysStart = typeof performance !== 'undefined' ? performance.now() : 0
+/**
+ * Velocidade dos raios. O ângulo vem do relógio (Date.now), não da abertura do app: cada tela de carregando nova, e também
+ * a página seguinte (troca de subdomínio, volta do login do Google, recarregar), continua do mesmo ângulo em vez de voltar ao começo.
+ */
+const RAYS_SPEED = 8
+const RAYS_PERIOD_MS = (720 / RAYS_SPEED) * 1000
 
 /**
  * Tela de carregando, centralizada: só a logo do bloco (a última conhecida, guardada no aparelho) com raios na cor do bloco
@@ -65,7 +69,7 @@ export function LoadingScreen({ children }: { children?: ReactNode }) {
   useLayoutEffect(() => { applyTheme(brand.theme, { cache: false }) }, [])
   const logo = useMemo(() => brandLogo(brand.logo_path), [brand.logo_path])
   // Os raios são criados uma vez por tela.
-  const rays = useMemo(() => <RaysBackdrop count={9} opacity={100} color="rgb(var(--primary))" animate speed={8} phaseMs={performance.now() - raysStart} />, [])
+  const rays = useMemo(() => <RaysBackdrop count={9} opacity={100} color="rgb(var(--primary))" animate speed={RAYS_SPEED} phaseMs={Date.now() % RAYS_PERIOD_MS} />, [])
   return (
     <div role="status" aria-live="polite" aria-label="Carregando" className="relative flex min-h-screen flex-col items-center justify-center gap-5 overflow-hidden p-6 text-center" style={{ backgroundColor: 'rgb(var(--secondary))' }}>
       {/* Fundo na cor secundária (100%) e 9 raios na cor principal, em SVG (bordas lisas), saindo do centro da logo. */}
@@ -75,5 +79,24 @@ export function LoadingScreen({ children }: { children?: ReactNode }) {
       </div>
       {children && <div className="relative">{children}</div>}
     </div>
+  )
+}
+
+/**
+ * Página inteira carregando (rotas, login, primeira leitura da loja e do site). Todas usam esta mesma tela, para ela não piscar
+ * trocando por esqueletos cinza entre uma etapa e outra. Se demorar demais, mostra uma saída (recarregar).
+ */
+export function LoadingPage() {
+  const [slow, setSlow] = useState(false)
+  useEffect(() => { const t = setTimeout(() => setSlow(true), 8000); return () => clearTimeout(t) }, [])
+  return (
+    <LoadingScreen>
+      {slow && (
+        <div className="space-y-2">
+          <p>Está demorando mais que o normal.</p>
+          <button type="button" className="rounded-lg border border-border px-4 py-2 font-semibold hover:bg-muted" onClick={() => window.location.reload()}>Recarregar a página</button>
+        </div>
+      )}
+    </LoadingScreen>
   )
 }

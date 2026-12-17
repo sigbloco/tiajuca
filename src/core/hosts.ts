@@ -83,11 +83,11 @@ export const membersUrl = (slug: string, rest = '', absolute = false) => urlFor(
 
 /**
  * Aviso, entre os subdomínios, de que este aparelho está logado na área dos integrantes (cookie no domínio comum, sem dado pessoal).
- * O site não enxerga a sessão de lá: com o aviso, o botão leva direto à área; sem ele, abre a janela de login.
+ * Vale também antes de o login deste aparelho passar para o cookie comum: com o aviso, o botão leva direto à área; sem ele, abre a janela de login.
  * É só uma dica: se a sessão tiver acabado, a área manda de volta para a janela.
  */
 const HINT = 'sigbloco_integrante'
-function sharedDomain(cfg: HostConfig): string | null {
+export function sharedDomain(cfg: HostConfig): string | null {
   const a = cfg.site.split('.').reverse(), b = cfg.members.split('.').reverse()
   const common: string[] = []
   for (let i = 0; i < Math.min(a.length, b.length) && a[i] === b[i]; i++) common.push(a[i])
@@ -99,6 +99,12 @@ export function setMembersHint(on: boolean) {
   document.cookie = `${HINT}=${on ? '1' : ''}; domain=.${domain}; path=/; max-age=${on ? 60 * 60 * 24 * 365 : 0}; SameSite=Lax; Secure`
 }
 export const hasMembersHint = () => document.cookie.split('; ').some((c) => c === `${HINT}=1`)
+
+/** Domínio comum em que o login é guardado (cookie), para valer em todos os subdomínios; null em localhost e no endereço único. */
+export function authCookieDomain(): string | null {
+  if (!HOSTS || typeof window === 'undefined' || LOCAL.test(window.location.hostname) || areaOf(window.location.hostname, HOSTS) === 'legacy') return null
+  return sharedDomain(HOSTS)
+}
 
 /** Prefixo dos caminhos da área dos integrantes: "" no subdomínio dela, "/<slug>" no endereço único. */
 export const orgBase = (slug: string | undefined) => (here() === 'members' ? '' : `/${slug ?? ''}`)

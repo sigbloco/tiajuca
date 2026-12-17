@@ -1,6 +1,6 @@
-import { Suspense, lazy, useEffect, useState } from 'react'
+import { Suspense, lazy, useEffect } from 'react'
 import { Navigate, Outlet, createBrowserRouter, useLocation, useParams } from 'react-router-dom'
-import { LoadingScreen } from '@/components/shared/LoadingScreen'
+import { LoadingPage } from '@/components/shared/LoadingScreen'
 import { isSigningOut, takePostLoginPath, useAuth } from '@/core/auth'
 import { OrganizationProvider, useMemberships, useOrganization } from '@/core/organization'
 import { currentArea, isExternal, siteHome, siteUrl } from '@/core/hosts'
@@ -65,21 +65,8 @@ const FinanceHome = lazy(() => import('./Hub').then((m) => ({ default: m.Finance
 const HubHome = lazy(() => import('./Hub').then((m) => ({ default: m.HubHome })))
 const HubLayout = lazy(() => import('./Hub').then((m) => ({ default: m.HubLayout })))
 
-/** Carregando: nunca deixa a tela em branco. Se demorar demais, mostra uma saída (recarregar). */
-function Loading() {
-  const [slow, setSlow] = useState(false)
-  useEffect(() => { const t = setTimeout(() => setSlow(true), 8000); return () => clearTimeout(t) }, [])
-  return (
-    <LoadingScreen>
-      {slow && (
-        <div className="space-y-2">
-          <p>Está demorando mais que o normal.</p>
-          <button type="button" className="rounded-lg border border-border px-4 py-2 font-semibold hover:bg-muted" onClick={() => window.location.reload()}>Recarregar a página</button>
-        </div>
-      )}
-    </LoadingScreen>
-  )
-}
+/** Carregando: nunca deixa a tela em branco (a mesma tela em todas as etapas). */
+const Loading = LoadingPage
 
 /** "/" → primeira organização do usuário (ou tela de aguardando vínculo). */
 function RootRedirect() {
@@ -285,7 +272,7 @@ const shopRoutes = [
   { path: '*', element: <Navigate to="/" replace /> },
 ]
 
-/** Subdomínio dos integrantes: a área na raiz. O login é a janela do site, que devolve a pessoa já logada aqui (a sessão vale só neste endereço). */
+/** Subdomínio dos integrantes: a área na raiz. O login é a janela do site, que devolve a pessoa já logada aqui (a sessão vale em todos os subdomínios). */
 const memberRoutes = [
   { path: '/entrar', element: <GoTo to={siteUrl('/?entrar=1')} /> },
   {
