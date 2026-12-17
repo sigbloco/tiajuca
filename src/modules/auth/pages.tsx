@@ -6,7 +6,7 @@ import { toast } from 'sonner'
 import { Button } from '@/components/ui/primitives'
 import { useAuth } from '@/core/auth'
 import { friendlyError } from '@/core/errors'
-import { shopUrl, siteHome } from '@/core/hosts'
+import { shopUrl, siteHome, siteUrl } from '@/core/hosts'
 import { DEFAULT_ORG_SLUG, supabase } from '@/core/supabase'
 import { AuthLayout } from './AuthLayout'
 
@@ -60,6 +60,7 @@ export function MembersLoginPage() {
   return (
     <AuthLayout title="Área dos integrantes" subtitle="Entre com a conta Google do seu cadastro no bloco.">
       <GoogleButton next={back} />
+      <p className="mt-3 text-center text-xs text-muted-foreground">Veja a <Link to={siteUrl('/privacidade')} className="font-semibold hover:underline">política de privacidade</Link>.</p>
     </AuthLayout>
   )
 }

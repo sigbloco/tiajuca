@@ -46,7 +46,7 @@ export function hostRedirect(hostname: string, path: string, cfg: HostConfig | n
     if (segs[1] === 'loja') { target = 'shop'; to = `/${segs.slice(2).join('/')}` }
     else if (segs[1] === 'fotos') { if (cfg.photos) { target = 'photos'; to = '/' } else target = 'site' }
     else { target = 'members'; to = `/${segs.slice(1).join('/')}` }
-  } else if (segs[0] === 'f' || segs[0] === 'site') {
+  } else if (segs[0] === 'f' || segs[0] === 'site' || (segs[0] === 'privacidade' && target !== 'shop')) { // a loja tem o seu próprio aviso
     target = 'site'
   } else if (AUTH_PATHS.has(segs[0] ?? '') || (segs.length === 0 && target === 'site' && /[?&]entrar(=|&|#|$)/.test(tail))) {
     // O login dos integrantes fica no subdomínio deles (a sessão vale só para o endereço em que se entrou).

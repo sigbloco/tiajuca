@@ -58,6 +58,9 @@ describe('hostRedirect', () => {
   it('páginas do site abertas em outro subdomínio voltam para o site', () => {
     expect(hostRedirect('integrantes.bloco.com.br', '/f/bloco/inscricao', cfg)).toBe('https://bloco.com.br/f/bloco/inscricao')
     expect(hostRedirect('loja.bloco.com.br', '/site', cfg)).toBe('https://bloco.com.br/site')
+    expect(hostRedirect('integrantes.bloco.com.br', '/privacidade', cfg)).toBe('https://bloco.com.br/privacidade')
+    expect(hostRedirect('loja.bloco.com.br', '/privacidade', cfg)).toBeNull()
+    expect(hostRedirect('bloco.com.br', '/privacidade', cfg)).toBeNull()
     expect(hostRedirect('loja.bloco.com.br', '/bloco/fotos', cfg)).toBe('https://bloco.com.br/bloco/fotos')
   })
 
