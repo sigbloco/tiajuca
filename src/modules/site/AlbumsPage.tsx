@@ -1,3 +1,4 @@
+import { siteHome } from '@/core/hosts'
 import { useQuery } from '@tanstack/react-query'
 import { ArrowDownUp, ArrowLeft } from 'lucide-react'
 import { useEffect, useState } from 'react'
@@ -6,7 +7,7 @@ import { OrgLogo } from '@/components/shared/OrgLogo'
 import { useProgressive } from '@/components/shared/LoadMore'
 import { ButtonRow } from '@/components/shared/ButtonRow'
 import { Skeleton } from '@/components/ui/primitives'
-import { supabase } from '@/core/supabase'
+import { supabase, DEFAULT_ORG_SLUG } from '@/core/supabase'
 import { useAreaTheme } from '@/core/useAreaTheme'
 import { areaOverrides } from '@/core/themeModel'
 import { applyBrandToDocument } from '@/modules/auth/AuthLayout'
@@ -18,7 +19,7 @@ interface PublicAlbums { org: { slug: string; name: string; logo_path: string | 
 
 /** Página pública de fotos: cartões com capa, data, título e "por @autor". Cada cartão abre o álbum no Google Fotos. */
 export function AlbumsPage() {
-  const { orgSlug = '' } = useParams()
+  const { orgSlug = DEFAULT_ORG_SLUG } = useParams() // no subdomínio de fotos o endereço não traz o slug
   const { data, isLoading, isError } = useQuery({
     queryKey: ['public-albums', orgSlug],
     enabled: Boolean(orgSlug),
@@ -51,7 +52,7 @@ export function AlbumsPage() {
       {/* Cabeçalho fixo, vermelho como o da página inicial: voltar, título e filtro por ano ficam sempre à vista. */}
       <header className={`sticky top-0 z-20 shadow-card ${heroColor ? '' : 'bg-primary text-primary-foreground'}`} style={heroColor ? { backgroundColor: heroColor, color: heroText } : undefined}>
         <div className="mx-auto max-w-3xl space-y-3 px-4 pb-3 pt-3">
-          <Link to="/site" className="inline-flex min-h-9 items-center gap-2 font-semibold hover:underline"><ArrowLeft className="h-5 w-5" aria-hidden /> Voltar para o site</Link>
+          <Link to={siteHome()} className="inline-flex min-h-9 items-center gap-2 font-semibold hover:underline"><ArrowLeft className="h-5 w-5" aria-hidden /> Voltar para o site</Link>
           {data && (
             <div className="flex items-center gap-3">
               <OrgLogo name={data.org.name} logoPath={data.org.logo_path} className="h-10 w-10 shrink-0 ring-2 ring-secondary" />

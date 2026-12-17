@@ -6,7 +6,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { LoginPopup } from '@/modules/auth/LoginPopup'
 import { useMemberships } from '@/core/organization'
 import { Skeleton } from '@/components/ui/primitives'
-import { currentArea, membersUrl, shopUrl } from '@/core/hosts'
+import { currentArea, membersUrl, photosUrl, shopUrl } from '@/core/hosts'
 import { DEFAULT_ORG_SLUG, supabase } from '@/core/supabase'
 import type { OrgTheme } from '@/core/theme'
 import { areaOverrides, mix, resolveColors } from '@/core/themeModel'
@@ -140,7 +140,7 @@ export function LandingPage() {
                 <Under on={under('shop')} to={shopUrl(slug)} className={`${pill} bg-card text-foreground ${site.shake_button === 'shop' ? 'animate-attention trim-ring' : ''}`}><ShoppingBag className="h-5 w-5" /> {site.shop_label || 'Loja'}{under('shop') && chip}</Under>
               )}
               {k === 'albums' && site.show_albums !== false && (
-                <Under on={under('albums')} to={`/${slug}/fotos`} className={`${pill} bg-card text-foreground ${site.shake_button === 'albums' ? 'animate-attention trim-ring' : ''}`}><Images className="h-5 w-5" /> {site.albums_label || 'Fotos'}{under('albums') && chip}</Under>
+                <Under on={under('albums')} to={photosUrl(slug)} className={`${pill} bg-card text-foreground ${site.shake_button === 'albums' ? 'animate-attention trim-ring' : ''}`}><Images className="h-5 w-5" /> {site.albums_label || 'Fotos'}{under('albums') && chip}</Under>
               )}
               {k === 'release' && site.show_release !== false && site.release_url && (
                 <Under on={under('release')} href={site.release_url} className={`${pill} bg-card text-foreground ${site.shake_button === 'release' ? 'animate-attention trim-ring' : ''}`}><Newspaper className="h-5 w-5" /> {site.release_label || 'Release'}{under('release') && chip}</Under>
