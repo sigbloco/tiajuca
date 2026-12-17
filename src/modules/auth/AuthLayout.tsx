@@ -5,6 +5,7 @@ import { useEffect, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { OrgLogo } from '@/components/shared/OrgLogo'
 import { Card, Skeleton } from '@/components/ui/primitives'
+import { cacheBrand, readBrand as readCachedBrand } from '@/core/brand'
 import { siteHome } from '@/core/hosts'
 import { DEFAULT_ORG_SLUG, supabase } from '@/core/supabase'
 import { applyTheme, type OrgTheme } from '@/core/theme'
@@ -16,19 +17,8 @@ interface PublicOrg {
   theme: OrgTheme
 }
 
-const BRAND_KEY = 'sigbloco:brand'
-// Cache só de nome e logo (públicos) para a tela de login não piscar com texto genérico.
-export function readBrand(): PublicOrg | undefined {
-  try {
-    const raw = localStorage.getItem(BRAND_KEY)
-    return raw ? (JSON.parse(raw) as PublicOrg) : undefined
-  } catch { return undefined }
-}
-
-/** Guarda nome, logo e cores do bloco no aparelho: a tela de carregando mostra a logo logo de cara na próxima vez. */
-export function cacheBrand(org: PublicOrg) {
-  try { localStorage.setItem(BRAND_KEY, JSON.stringify(org)) } catch { /* sem armazenamento: só não lembra */ }
-}
+// Cache só de dados públicos (nome, logo, cores) para a tela de login não piscar com texto genérico.
+const readBrand = () => readCachedBrand() as PublicOrg | undefined
 
 /** Troca o título da aba e o ícone pela identidade da organização. */
 export function applyBrandToDocument(org: { name: string; logo_path: string | null }) {
@@ -51,7 +41,7 @@ export function usePublicOrg() {
       const org = data as PublicOrg | null
       if (org) {
         applyTheme(org.theme)
-        try { localStorage.setItem(BRAND_KEY, JSON.stringify({ name: org.name, short_name: org.short_name, logo_path: org.logo_path, theme: org.theme })) } catch { /* ignorar */ }
+        cacheBrand(org)
       }
       return org
     },

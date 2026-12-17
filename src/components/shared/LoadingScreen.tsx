@@ -1,7 +1,7 @@
 import { useLayoutEffect, useMemo, type ReactNode } from 'react'
 import { OrgLogo } from '@/components/shared/OrgLogo'
+import { readBrandOrDefault } from '@/core/brand'
 import { applyTheme } from '@/core/theme'
-import { readBrand } from '@/modules/auth/AuthLayout'
 import { RaysBackdrop } from '@/modules/site/Rays'
 
 /**
@@ -49,7 +49,7 @@ const pending = new Set<string>()
 
 // A logo guardada começa a baixar já na abertura do app (e vai para o aparelho, se ainda não estiver lá).
 if (typeof window !== 'undefined') {
-  const logo = readBrand()?.logo_path
+  const logo = readBrandOrDefault().logo_path
   if (logo && !readCachedLogo(logo)) { new Image().src = logo; brandLogo(logo) }
 }
 
@@ -61,9 +61,9 @@ const raysStart = typeof performance !== 'undefined' ? performance.now() : 0
  * saindo do centro dela. "children" entra embaixo.
  */
 export function LoadingScreen({ children }: { children?: ReactNode }) {
-  const brand = readBrand()
-  useLayoutEffect(() => { if (brand?.theme) applyTheme(brand.theme) }, [])
-  const logo = useMemo(() => brandLogo(brand?.logo_path), [brand?.logo_path])
+  const brand = readBrandOrDefault()
+  useLayoutEffect(() => { applyTheme(brand.theme, { cache: false }) }, [])
+  const logo = useMemo(() => brandLogo(brand.logo_path), [brand.logo_path])
   // Os raios são criados uma vez por tela.
   const rays = useMemo(() => <RaysBackdrop count={9} opacity={100} color="rgb(var(--primary))" animate speed={8} phaseMs={performance.now() - raysStart} />, [])
   return (
@@ -71,7 +71,7 @@ export function LoadingScreen({ children }: { children?: ReactNode }) {
       {/* Fundo na cor secundária (100%) e 9 raios na cor principal, em SVG (bordas lisas), saindo do centro da logo. */}
       <div className="relative h-20 w-20">
         {rays}
-        {brand && <OrgLogo name={brand.name} logoPath={logo} className="relative h-20 w-20" />}
+        <OrgLogo name={brand.name} logoPath={logo} className="relative h-20 w-20" />
       </div>
       {children && <div className="relative">{children}</div>}
     </div>

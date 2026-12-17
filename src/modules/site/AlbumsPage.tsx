@@ -29,7 +29,7 @@ export function AlbumsPage() {
       return data as PublicAlbums | null
     },
   })
-  useAreaTheme(data?.org.theme, 'site')
+  useAreaTheme(data?.org.theme, 'site', data?.org)
   useEffect(() => { if (data) applyBrandToDocument({ name: `${data.label} · ${data.org.name}`, logo_path: data.org.logo_path }) }, [data])
   // Filtro por ano: começa no ano atual (se não houver álbum nele, no ano mais recente); "Sem data" só aparece se houver álbum sem data.
   const all = data?.albums ?? []
