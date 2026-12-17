@@ -1,11 +1,8 @@
-import { useEffect, useLayoutEffect, useMemo, useState, type ReactNode } from 'react'
+import { useLayoutEffect, useMemo, type ReactNode } from 'react'
 import { OrgLogo } from '@/components/shared/OrgLogo'
 import { applyTheme } from '@/core/theme'
 import { readBrand } from '@/modules/auth/AuthLayout'
 import { RaysBackdrop } from '@/modules/site/Rays'
-
-/** Tempo mínimo da tela de carregando na abertura do app. */
-export const LOADING_MS = 2000
 
 /**
  * Logo guardada no próprio aparelho (como imagem embutida, `data:`), para a tela de carregando mostrá-la na hora,
@@ -56,37 +53,8 @@ if (typeof window !== 'undefined') {
   if (logo && !readCachedLogo(logo)) { new Image().src = logo; brandLogo(logo) }
 }
 
-/**
- * Um "carregamento" só, mesmo quando uma tela de carregando dá lugar a outra (rotas → moldura do app):
- * o tempo mínimo conta do começo. Depois de um tempo sem nenhuma na tela, o próximo começa do 0.
- */
-let started: number | null = null
-let mounted = 0
-let lastGone = 0
-const HANDOFF_MS = 400
-function loadingStart(): number {
-  const now = performance.now()
-  if (started === null || (mounted === 0 && now - lastGone > HANDOFF_MS)) started = now
-  return started
-}
-
 /** Começo do giro dos raios (abertura do app): cada tela de carregando nova continua do mesmo ângulo, em vez de voltar ao começo. */
 const raysStart = typeof performance !== 'undefined' ? performance.now() : 0
-
-/** Vale por carga da página: ao recarregar volta a valer; ao navegar dentro do app, não. */
-let splashShown = false
-
-/** Na abertura do app, segura a tela de carregando por um tempo mínimo (no máximo 2 s desde que ela apareceu). */
-export function useSplashHold(ms = LOADING_MS): boolean {
-  const [hold, setHold] = useState(!splashShown)
-  useEffect(() => {
-    if (!hold) return
-    const left = Math.max(0, loadingStart() + ms - performance.now())
-    const t = setTimeout(() => { splashShown = true; setHold(false) }, left)
-    return () => clearTimeout(t)
-  }, [hold, ms])
-  return hold
-}
 
 /**
  * Tela de carregando, centralizada: só a logo do bloco (a última conhecida, guardada no aparelho) com raios na cor do bloco
@@ -95,11 +63,6 @@ export function useSplashHold(ms = LOADING_MS): boolean {
 export function LoadingScreen({ children }: { children?: ReactNode }) {
   const brand = readBrand()
   useLayoutEffect(() => { if (brand?.theme) applyTheme(brand.theme) }, [])
-  useEffect(() => {
-    loadingStart()
-    mounted++
-    return () => { mounted--; lastGone = performance.now() }
-  }, [])
   const logo = useMemo(() => brandLogo(brand?.logo_path), [brand?.logo_path])
   // Os raios são criados uma vez por tela.
   const rays = useMemo(() => <RaysBackdrop count={9} opacity={100} color="rgb(var(--primary))" animate speed={8} phaseMs={performance.now() - raysStart} />, [])
