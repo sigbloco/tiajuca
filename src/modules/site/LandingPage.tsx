@@ -72,7 +72,7 @@ export function LandingPage() {
 
   if (isLoading) return <main className="mx-auto max-w-md space-y-4 px-4 py-10"><Skeleton className="mx-auto h-32 w-32 rounded-full" /><Skeleton className="h-8" /><Skeleton className="h-24" /></main>
   if (isError || !data) {
-    return <main className="mx-auto max-w-md px-4 py-16 text-center"><button type="button" onClick={() => setLoginOpen(true)} className="font-semibold text-primary underline">Entrar</button><LoginPopup open={loginOpen} onOpenChange={closeLogin} returnTo={loginReturn} /></main>
+    return <main className="mx-auto max-w-md px-4 py-16 text-center"><button type="button" onClick={() => setLoginOpen(true)} className="font-semibold text-primary underline">Entrar</button><LoginPopup open={loginOpen} onOpenChange={closeLogin} returnTo={loginReturn} closeOnSession={!split} /></main>
   }
   const { org, site } = data
   const slug = org.slug
@@ -173,7 +173,7 @@ export function LandingPage() {
 
         <footer className="space-y-1 pt-4 text-center text-xs text-muted-foreground"><p>{org.name}</p><p><Link to={siteUrl('/privacidade')} className="hover:underline">Política de privacidade</Link></p></footer>
       </div>
-      <LoginPopup open={loginOpen} onOpenChange={closeLogin} returnTo={loginReturn} onSignedIn={() => { const b = params.get('voltar'); if (b) navigate(safeBack(b), { replace: true }) }} />
+      <LoginPopup open={loginOpen} onOpenChange={closeLogin} returnTo={loginReturn} closeOnSession={!split} onSignedIn={() => { const b = params.get('voltar'); if (b) navigate(safeBack(b), { replace: true }) }} />
     </main>
   )
 }
