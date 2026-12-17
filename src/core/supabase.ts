@@ -1,4 +1,6 @@
 import { createClient } from '@supabase/supabase-js'
+import { sharedCookieStorage } from './authStorage'
+import { authCookieDomain } from './hosts'
 
 const url = import.meta.env.VITE_SUPABASE_URL as string | undefined
 const anonKey = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined
@@ -48,8 +50,10 @@ export const viewAsFetch: typeof fetch = (input, init) => {
 }
 
 // Somente a chave pública. A segurança real está nas políticas RLS do banco.
+// Com subdomínios, o login fica em cookies do domínio comum: quem entrou na área dos integrantes já entra logado na loja, no site e nas fotos.
+const cookieDomain = authCookieDomain()
 export const supabase = createClient(url ?? 'http://localhost', anonKey ?? 'missing', {
-  auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true },
+  auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, ...(cookieDomain ? { storage: sharedCookieStorage(cookieDomain) } : {}) },
   global: { fetch: viewAsFetch },
 })
 

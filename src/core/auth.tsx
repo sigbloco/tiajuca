@@ -38,10 +38,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setSession(data.session)
       setLoading(false)
     })
-    const { data: sub } = supabase.auth.onAuthStateChange((_event, s) => {
+    const { data: sub } = supabase.auth.onAuthStateChange((event, s) => {
       if (s) signingOut = false
       // Na área dos integrantes, avisa o site (outro subdomínio) se há login, para o botão levar direto ou abrir a janela.
+      // Saiu em qualquer subdomínio (o login é um só para todos): o aviso também sai.
       if (currentArea() === 'members') setMembersHint(!!s)
+      else if (event === 'SIGNED_OUT') setMembersHint(false)
       setSession(s)
     })
     return () => sub.subscription.unsubscribe()

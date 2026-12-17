@@ -5,7 +5,7 @@ import { Fragment, useEffect, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { LoginPopup } from '@/modules/auth/LoginPopup'
 import { useMemberships } from '@/core/organization'
-import { Skeleton } from '@/components/ui/primitives'
+import { LoadingPage } from '@/components/shared/LoadingScreen'
 import { currentArea, hasMembersHint, membersUrl, photosUrl, shopUrl, siteUrl } from '@/core/hosts'
 import { DEFAULT_ORG_SLUG, supabase } from '@/core/supabase'
 import type { OrgTheme } from '@/core/theme'
@@ -57,10 +57,10 @@ export function LandingPage() {
   const [loginOpen, setLoginOpen] = useState(params.has('entrar'))
   const closeLogin = (o: boolean) => { setLoginOpen(o); if (!o && params.has('entrar')) { params.delete('entrar'); params.delete('voltar'); setParams(params, { replace: true }) } }
   const { data: mine } = useMemberships()
-  // Com subdomínios, a sessão fica na área dos integrantes (o site não a enxerga): com o aviso de login deste aparelho o botão leva
-  // direto para lá; sem ele, abre a janela, e o Google devolve a pessoa já logada na área (na página pedida, se veio de lá).
+  // Com subdomínios, o login vale em todos (cookie do domínio comum): logado como integrante (ou com o aviso de login deste aparelho)
+  // o botão leva direto para a área; sem isso, abre a janela, e o Google devolve a pessoa já logada na área (na página pedida, se veio de lá).
   const split = currentArea() !== 'legacy'
-  const goStraight = split ? hasMembersHint() : !!(session && mine?.length)
+  const goStraight = split ? hasMembersHint() || !!(session && mine?.length) : !!(session && mine?.length)
   const loginReturn = split ? membersUrl(DEFAULT_ORG_SLUG, safeBack(params.get('voltar')).replace(/^\/$/, ''), true) : params.get('voltar') ? safeBack(params.get('voltar')) : `/${DEFAULT_ORG_SLUG}`
   useEffect(() => {
     if (!data) return
@@ -70,7 +70,7 @@ export function LandingPage() {
   // Cores da página inicial: as gerais + as de Interface → Site. Ao sair, voltam as gerais.
   useAreaTheme(data?.org.theme, 'site', data?.org)
 
-  if (isLoading) return <main className="mx-auto max-w-md space-y-4 px-4 py-10"><Skeleton className="mx-auto h-32 w-32 rounded-full" /><Skeleton className="h-8" /><Skeleton className="h-24" /></main>
+  if (isLoading) return <LoadingPage /> // a mesma tela de carregando da abertura (sem piscar para esqueletos cinza)
   if (isError || !data) {
     return <main className="mx-auto max-w-md px-4 py-16 text-center"><button type="button" onClick={() => setLoginOpen(true)} className="font-semibold text-primary underline">Entrar</button><LoginPopup open={loginOpen} onOpenChange={closeLogin} returnTo={loginReturn} closeOnSession={!split} /></main>
   }
