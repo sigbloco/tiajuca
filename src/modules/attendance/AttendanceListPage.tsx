@@ -11,6 +11,7 @@ import { supabase } from '@/core/supabase'
 import { audienceSectionIds, getAudiencesFor, listActivities, type Activity } from '@/modules/events/service'
 import { useStatuses, cycleOf, useInstrumentCatalog, useStudentInstruments, useMySectionIds } from './attendanceData'
 import { ActivityCard } from './ActivityCard'
+import { orgBase } from '@/core/hosts'
 
 /**
  * Presença: um dia por vez (o vigente), com setas para o dia anterior/seguinte com atividades.
@@ -67,7 +68,7 @@ export function AttendanceListPage({ mode: modeProp = 'day' }: { mode?: 'day' | 
   })
   const audiences = useQuery({ queryKey: ['audiences-day', dayItems.map((a) => a.id).join(',')], enabled: dayItems.length > 0, queryFn: () => getAudiencesFor(dayItems.map((a) => a.id)) })
   // Um evento só do naipe da pessoa no dia: vai direto para a chamada dele (nela, o naipe já vem selecionado).
-  if (filtering && mineReady && !picked && dayItems.length === 1) return <Navigate to={`/${membership?.slug}/presenca/${dayItems[0].id}`} replace />
+  if (filtering && mineReady && !picked && dayItems.length === 1) return <Navigate to={`${orgBase(membership?.slug)}/presenca/${dayItems[0].id}`} replace />
   return (
     <div className="space-y-4">
       {(isLoading || !mineReady) && <Skeleton className="h-24" />}

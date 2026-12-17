@@ -24,6 +24,7 @@ import { useMyReleases } from '@/modules/access/pageReleaseData'
 import { pageKeyForPath } from '@/modules/access/pageReleases'
 import { Lock, ShieldOff } from 'lucide-react'
 import { useProfileGaps } from '@/modules/profile/profileGaps'
+import { homeOf, orgBase, shopUrl, siteHome } from '@/core/hosts'
 
 interface MenuEntry { to: string; label: string; icon: LucideIcon; /** Caminhos (além de `to`) que deixam o item marcado. */ also?: string[]; /** Traço separador acima do item. */ sep?: boolean; /** Página não liberada para o perfil: item apagado, sem link. */ off?: boolean }
 
@@ -40,7 +41,7 @@ function NoAccess({ base }: { base: string }) {
       <ShieldOff className="mx-auto h-10 w-10 text-muted-foreground" aria-hidden />
       <h1 className="font-display text-2xl font-extrabold">Sem acesso a esta página</h1>
       <p className="text-muted-foreground">O seu perfil não tem permissão para abrir esta página. Se precisar dela, fale com a Direção.</p>
-      <Link to={base} className="inline-block font-semibold text-primary hover:underline">Voltar ao início</Link>
+      <Link to={homeOf(base)} className="inline-block font-semibold text-primary hover:underline">Voltar ao início</Link>
     </div>
   )
 }
@@ -51,7 +52,7 @@ function NotReleased({ base }: { base: string }) {
       <Lock className="mx-auto h-10 w-10 text-muted-foreground" aria-hidden />
       <h1 className="font-display text-2xl font-extrabold">Página ainda não liberada</h1>
       <p className="text-muted-foreground">Esta página ainda não foi liberada para o seu perfil. Em breve ela estará disponível.</p>
-      <Link to={base} className="inline-block font-semibold text-primary hover:underline">Voltar ao início</Link>
+      <Link to={homeOf(base)} className="inline-block font-semibold text-primary hover:underline">Voltar ao início</Link>
     </div>
   )
 }
@@ -122,7 +123,7 @@ export function AppShell() {
     lastUrl.current = pathname + search
     trailCommitted.current = trailRender.current
   })
-  const previous = [...stack].reverse().find((v) => v.path !== pathname && v.path.startsWith(`/${membership?.slug}`)) ?? null
+  const previous = [...stack].reverse().find((v) => v.path !== pathname && v.path.startsWith(orgBase(membership?.slug))) ?? null
   const cameFrom = (state as { from?: CameFrom } | null)?.from
   const [moreOpen, setMoreOpen] = useState(false)
   const brandName = membership?.name
@@ -153,19 +154,19 @@ export function AppShell() {
           <p className="text-muted-foreground">As páginas do sistema para o seu perfil ainda não foram liberadas. Em breve estarão disponíveis por aqui.</p>
           <div className="w-full text-left"><InactiveNotice /></div>
           <div className="flex w-full flex-col gap-2">
-            <Link to={`/${membership.slug}/loja`}><Button className="w-full"><Store className="h-4 w-4" /> Ir para a loja</Button></Link>
-            <Link to="/site"><Button variant="outline" className="w-full"><Globe className="h-4 w-4" /> Visitar site</Button></Link>
+            <Link to={shopUrl(membership.slug)}><Button className="w-full"><Store className="h-4 w-4" /> Ir para a loja</Button></Link>
+            <Link to={siteHome()}><Button variant="outline" className="w-full"><Globe className="h-4 w-4" /> Visitar site</Button></Link>
             <Button variant="ghost" onClick={() => signOut()}><LogOut className="h-4 w-4" /> Sair</Button>
           </div>
         </div>
       </div>
     )
   }
-  const base = `/${membership.slug}`
+  const base = orgBase(membership.slug)
   // Visitar site e Acessar loja: lado a lado com o Sair, sempre numa linha (só ícones quando a tela é estreita).
   const quickLinks = (onClick?: () => void) => [
-    { to: "/site", label: "Visitar site", icon: Globe },
-    { to: `${base}/loja`, label: "Acessar loja", icon: Store },
+    { to: siteHome(), label: "Visitar site", icon: Globe },
+    { to: shopUrl(membership.slug), label: "Acessar loja", icon: Store },
   ].map((l) => (
     <Link key={l.to} to={l.to} onClick={onClick} title={l.label} aria-label={l.label} className="min-w-0 flex-1 md:flex-none">
       <Button variant="outline" size="sm" className="w-full whitespace-nowrap px-2"><l.icon className="h-4 w-4 shrink-0" /><span className="min-w-0 truncate">{l.label}</span></Button>
@@ -270,7 +271,7 @@ export function AppShell() {
                 if (close) { close.click(); return }
                 if (cameFrom) navigate(cameFrom.path)
                 else if (previous) { setStack(stack.slice(0, stack.lastIndexOf(previous))); popping.current = true; navigate(previous.url) } // exatamente a página que o botão nomeia
-                else navigate(base)
+                else navigate(homeOf(base))
               }}>
               <ArrowLeft className="mt-0.5 h-4 w-4 shrink-0" />
               <BulletTrail items={(() => { if (deepPanels.length > 0) { const base = trailNow.length ? trailNow : ['Início']; return [`Voltar para ${base[0]}`, ...base.slice(1), ...deepPanels.slice(0, -1).map((e) => e.title)] }; const t = cameFrom ? cameFrom.label : backTrail; if (!t) return ['Voltar']; const p = t.split(' • '); return [`Voltar para ${p[0]}`, ...p.slice(1)] })()} maxLines={1} />

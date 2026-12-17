@@ -4,6 +4,7 @@ import { LabelFitRow } from '@/components/shared/LabelFitRow'
 import { Button } from '@/components/ui/primitives'
 import { useOrganization } from '@/core/organization'
 import { usePermission } from '@/core/permissions'
+import { orgBase } from '@/core/hosts'
 
 /** Páginas de Naipes e instrumentos, como botões de alternância: a que está aberta fica marcada e dá para ir de uma à outra. */
 export function NaipesTabs() {
@@ -11,7 +12,7 @@ export function NaipesTabs() {
   const { pathname } = useLocation()
   const canEdit = usePermission('structure.manage')
   const canVagas = usePermission('capacity.read')
-  const base = `/${membership?.slug}`
+  const base = `${orgBase(membership?.slug)}`
   const tabs = [
     { to: `${base}/naipes`, label: 'Naipes', icon: Drum, show: true },
     { to: `${base}/vagas`, label: 'Vagas', icon: UserRoundCheck, show: canVagas },

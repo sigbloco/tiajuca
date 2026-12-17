@@ -5,6 +5,7 @@ import { formatTime } from '@/core/format'
 import { useOrganization } from '@/core/organization'
 import { usePermission } from '@/core/permissions'
 import { COLOR_DOT, type Activity } from './service'
+import { orgBase } from '@/core/hosts'
 
 /**
  * Vários eventos no mesmo horário num cartão só (Início e Calendário): cada linha abre o seu evento.
@@ -36,7 +37,7 @@ export function MergedEventCard({ items, index = 0, onOpen }: { items: Activity[
       </ul>
       {canRecord && withAttendance && (
         <Button asChild size="sm" variant="outline" className="mt-1 w-full">
-          <Link to={`/${membership?.slug}/presenca?dia=${items[0].activity_date}`}><ClipboardCheck className="h-4 w-4" /> Presença</Link>
+          <Link to={`${orgBase(membership?.slug)}/presenca?dia=${items[0].activity_date}`}><ClipboardCheck className="h-4 w-4" /> Presença</Link>
         </Button>
       )}
     </Card>

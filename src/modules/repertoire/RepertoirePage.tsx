@@ -18,6 +18,7 @@ import { supabase } from '@/core/supabase'
 import { COLOR_DOT, type TypeColor } from '@/modules/events/service'
 import { useSelectedCycle } from '@/modules/cycles/SelectedCycle'
 import { listRepertoires, type Repertoire } from './service'
+import { orgBase } from '@/core/hosts'
 
 export function RepertoireSheet({ rep, onClose }: { rep: Repertoire | null; onClose: () => void }) {
   const orgId = useOrgId()
@@ -104,7 +105,7 @@ export function RepertoirePage() {
           <Card key={r.id} className={cn('overflow-hidden', !r.is_active && 'opacity-60')}>
             <div className={cn('h-2', COLOR_DOT[r.color])} />
             <div className="space-y-2 p-4">
-              <Link to={`/${membership?.slug}/repertorio/${r.id}`} className="block">
+              <Link to={`${orgBase(membership?.slug)}/repertorio/${r.id}`} className="block">
                 <h2 className="flex items-center gap-2"><Music2 className="h-5 w-5 shrink-0" /><span className="break-words">{r.name}</span></h2>
                 {r.description && <p className=" text-muted-foreground">{r.description}</p>}
               </Link>
@@ -112,7 +113,7 @@ export function RepertoirePage() {
                 <Badge>{r.songs[0]?.count ?? 0} {(r.songs[0]?.count ?? 0) === 1 ? 'música' : 'músicas'}</Badge>
                 {canManage && (
                   <div className="flex flex-wrap items-center justify-end">
-                    <Button asChild size="sm"><Link to={`/${membership?.slug}/repertorio/${r.id}?nova=1`}><Plus className="h-4 w-4" /> Música</Link></Button>
+                    <Button asChild size="sm"><Link to={`${orgBase(membership?.slug)}/repertorio/${r.id}?nova=1`}><Plus className="h-4 w-4" /> Música</Link></Button>
                     <Button size="icon" variant="ghost" aria-label="Subir" disabled={i === 0} onClick={() => swap.mutate({ from: i, to: i - 1 })}><ArrowUp className="h-4 w-4" /></Button>
                     <Button size="icon" variant="ghost" aria-label="Descer" disabled={i === data.length - 1} onClick={() => swap.mutate({ from: i, to: i + 1 })}><ArrowDown className="h-4 w-4" /></Button>
                     <Button size="icon" variant="outline" aria-label={'Editar ' + r.name} title="Editar" onClick={() => setSheet({ rep: r })}><Pencil className="h-4 w-4" /></Button>

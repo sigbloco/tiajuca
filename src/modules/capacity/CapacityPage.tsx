@@ -13,6 +13,7 @@ import { usePermission } from '@/core/permissions'
 import { supabase } from '@/core/supabase'
 import { useSelectedCycle } from '@/modules/cycles/SelectedCycle'
 import { NaipesTabs } from '@/modules/structure/NaipesTabs'
+import { orgBase } from '@/core/hosts'
 
 interface Row {
   instrument_id: string
@@ -148,7 +149,7 @@ export function CapacityPage() {
     <div className="space-y-4">
       <NaipesTabs />
       {canSeeWaitlist && (waitlistReleased
-        ? <Button asChild variant="outline" className="w-full"><Link to={`/${membership?.slug}/lista-de-espera`}><Hourglass className="h-4 w-4" /> Lista de espera</Link></Button>
+        ? <Button asChild variant="outline" className="w-full"><Link to={`${orgBase(membership?.slug)}/lista-de-espera`}><Hourglass className="h-4 w-4" /> Lista de espera</Link></Button>
         : <Button variant="outline" className="w-full opacity-50" disabled title="Ainda não liberado para o seu perfil"><Hourglass className="h-4 w-4" /> Lista de espera</Button>)}
       {cycleId && <p className="text-muted-foreground">{full} {full === 1 ? 'instrumento lotado' : 'instrumentos lotados'}. A contagem considera integrantes ativos no ciclo.</p>}
       {isLoading && <Skeleton className="h-32" />}

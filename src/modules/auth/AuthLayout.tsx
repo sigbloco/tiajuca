@@ -5,6 +5,7 @@ import { useEffect, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { OrgLogo } from '@/components/shared/OrgLogo'
 import { Card, Skeleton } from '@/components/ui/primitives'
+import { siteHome } from '@/core/hosts'
 import { DEFAULT_ORG_SLUG, supabase } from '@/core/supabase'
 import { applyTheme, type OrgTheme } from '@/core/theme'
 
@@ -73,7 +74,7 @@ export function AuthLayout({ title, subtitle, children }: { title: string; subti
           {subtitle && <div className="mb-4 text-muted-foreground">{subtitle}</div>}
           {children}
         </Card>
-        <Link to="/site" className="mt-4 inline-flex min-h-11 items-center gap-1.5 font-semibold text-primary hover:underline"><ArrowLeft className="h-5 w-5" aria-hidden /> Voltar para o site</Link>
+        <Link to={siteHome()} className="mt-4 inline-flex min-h-11 items-center gap-1.5 font-semibold text-primary hover:underline"><ArrowLeft className="h-5 w-5" aria-hidden /> Voltar para o site</Link>
       </div>
     </main>
   )

@@ -1,3 +1,4 @@
+import { orgBase } from '@/core/hosts'
 import { StickySave } from '@/components/shared/StickySave'
 import { ActionRow } from '@/components/shared/ActionRow'
 import { requireFields } from '@/core/required'
@@ -178,7 +179,7 @@ export function EventSheet({ activity, defaultDate, onClose, startEditing, prese
         <div className="mt-auto flex flex-col gap-2">
           <ActionRow>
             {canRecord && activity.has_attendance && activity.status !== 'cancelled' && (
-              <Button asChild variant="outline"><Link to={presence === 'day' ? `/${membership?.slug}/presenca?dia=${activity.activity_date}` : `/${membership?.slug}/presenca/${activity.id}`}><ClipboardCheck className="h-4 w-4" /><span className="act-label ml-1.5">Presença</span></Link></Button>
+              <Button asChild variant="outline"><Link to={presence === 'day' ? `${orgBase(membership?.slug)}/presenca?dia=${activity.activity_date}` : `${orgBase(membership?.slug)}/presenca/${activity.id}`}><ClipboardCheck className="h-4 w-4" /><span className="act-label ml-1.5">Presença</span></Link></Button>
             )}
             {canManage && activity.to_confirm && activity.status !== 'cancelled' && (
               <Button variant="outline" aria-label="Confirmar evento" title="Confirmar: tira o aviso A confirmar" disabled={confirm.isPending} onClick={() => confirm.mutate()}><CheckCircle2 className="h-4 w-4" /><span className="act-label ml-1.5">Confirmar</span></Button>

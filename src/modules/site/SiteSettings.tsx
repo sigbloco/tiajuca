@@ -18,6 +18,7 @@ import { supabase } from '@/core/supabase'
 import { resolveColors } from '@/core/themeModel'
 import { LogoWithRays } from './Rays'
 import { LINK_KINDS, youtubeId, type SiteLink, type SiteVideo } from './links'
+import { orgBase, siteHome } from '@/core/hosts'
 
 const TABS = [{ key: 'header', label: 'Cabeçalho' }, { key: 'menu', label: 'Menu' }, { key: 'albums', label: 'Fotos' }, { key: 'videos', label: 'Vídeos' }] as const
 type TabKey = (typeof TABS)[number]['key']
@@ -132,10 +133,10 @@ export function SiteSettings() {
         <h2 className="min-w-0">Página inicial do site</h2>
         <div className="flex shrink-0 gap-2">
           <Button asChild variant="outline" className="min-h-11 min-w-11 px-3">
-            <a href="/site" target="_blank" rel="noreferrer" aria-label="Ver a página" title="Ver a página"><ExternalLink className="h-5 w-5" /><span className="ml-2 hidden md:inline">Ver a página</span></a>
+            <a href={siteHome()} target="_blank" rel="noreferrer" aria-label="Ver a página" title="Ver a página"><ExternalLink className="h-5 w-5" /><span className="ml-2 hidden md:inline">Ver a página</span></a>
           </Button>
           <Button asChild variant="outline" size="icon" className="min-h-11 min-w-11">
-            <Link to={`/${membership?.slug}/interface?area=site`} aria-label="Interface (cores)" title="Interface (cores)"><Palette className="h-5 w-5" /></Link>
+            <Link to={`${orgBase(membership?.slug)}/interface?area=site`} aria-label="Interface (cores)" title="Interface (cores)"><Palette className="h-5 w-5" /></Link>
           </Button>
         </div>
       </div>

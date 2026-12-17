@@ -22,6 +22,7 @@ import { resolveColors } from '@/core/themeModel'
 /** Cor do cabeçalho quando o formulário ainda não tem uma: a cor principal do bloco (tema), ou um cinza neutro. */
 const NEUTRAL_HEADER = '#3C3C3C'
 import { FORM_STATUS_CLASS, FORM_STATUS_LABEL, kindFlags, publicUrl, slugify, type FormKind, type FormRow, type FormStatus } from './service'
+import { membersUrl } from '@/core/hosts'
 
 // Horário de Brasília (sem horário de verão em vigor): abre às 00:00 e encerra às 23:59 do dia escolhido.
 const toTs = (date: string, end: boolean) => (date ? `${date}T${end ? '23:59:00' : '00:00:00'}-03:00` : null)
@@ -76,7 +77,7 @@ export function SettingsTab({ form, part = 'main' }: { form: FormRow; part?: 'ma
     onSuccess: refresh, onError: (e) => toast.error(friendlyError(e)),
   })
   const url = membership ? publicUrl(membership.slug, form.slug) : ''
-  const previewUrl = membership ? `${window.location.origin}/${membership.slug}/previa/${form.id}` : ''
+  const previewUrl = membership ? membersUrl(membership.slug, `/previa/${form.id}`, true) : ''
   const copyPreview = async () => { try { await navigator.clipboard.writeText(previewUrl); toast.success('Link de pré-visualização copiado.') } catch { toast.error('Não foi possível copiar.') } }
   const copy = async () => { try { await navigator.clipboard.writeText(url); toast.success('Link copiado.') } catch { toast.error('Não foi possível copiar.') } }
 

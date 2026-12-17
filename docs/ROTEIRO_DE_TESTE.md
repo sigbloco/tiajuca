@@ -2,7 +2,7 @@
 
 # Roteiro de teste — SIGBloco / Cordão da Tia Juca (versão com dados reais importados)
 
-Use o site publicado: **https://tiajuca.cordaodatiajuca.workers.dev** (ou `npm run dev`). Entre com a conta **Titular** (`cordaodatiajuca@gmail.com`). Marque ✅/❌ e anote a tela e a mensagem de erro dos ❌.
+Use o site publicado: **https://integrantes.tiajuca.com.br** (loja em https://loja.tiajuca.com.br, site em https://www.tiajuca.com.br) (ou `npm run dev`). Entre com a conta **Titular** (`cordaodatiajuca@gmail.com`). Marque ✅/❌ e anote a tela e a mensagem de erro dos ❌.
 
 > **Atenção:** o banco já tem as **76 pessoas reais** da planilha de controle 2026/27. Para brincar sem sujar os dados, crie cadastros de teste com o prefixo **"TESTE …"** e apague/arquive depois. **Não gere cobranças do mês nem baixe pagamentos de pessoas reais** sem querer: use só as pessoas "TESTE" nos testes de escrita.
 

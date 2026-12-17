@@ -11,6 +11,7 @@ import { useHoldReorder } from '@/core/holdReorder'
 import { useOrgId, useOrganization } from '@/core/organization'
 import { supabase } from '@/core/supabase'
 import { FormSettingsTabs } from './FormSettingsTabs'
+import { orgBase } from '@/core/hosts'
 
 /** Modelo de seção: uma seção com suas perguntas, guardada num formulário interno (`form_id`) editado com o mesmo editor dos formulários. */
 export interface SectionTemplate { id: string; name: string; form_id: string; section_id: string; sort_order: number; count: number }
@@ -40,7 +41,7 @@ export function SectionTemplatesPage() {
   const { membership } = useOrganization()
   const qc = useQueryClient()
   const { data, isLoading } = useSectionTemplates()
-  const base = `/${membership?.slug}/formularios`
+  const base = `${orgBase(membership?.slug)}/formularios`
   useSetCrumbOverride([{ label: 'Formulários', to: base }, { label: 'Configurações', to: `${base}/configuracoes` }, { label: 'Seções modelo' }])
   const drag = useHoldReorder()
   const refresh = () => qc.invalidateQueries({ queryKey: ['form-templates', orgId] })

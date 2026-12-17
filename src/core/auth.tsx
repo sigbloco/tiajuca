@@ -1,5 +1,6 @@
 import type { Session } from '@supabase/supabase-js'
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { currentArea } from './hosts'
 import { supabase } from './supabase'
 
 interface AuthContextValue {
@@ -46,10 +47,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       session,
       loading,
       async signInWithGoogle(next) {
-        if (next) try { sessionStorage.setItem(POST_LOGIN_KEY, next) } catch { /* sem armazenamento: volta para o início */ }
+        // Nos subdomínios (loja, integrantes) o Google volta direto para a página pedida: a raiz de cada um é outra página.
+        // No endereço único, volta para "/" e o RootRedirect leva ao caminho guardado.
+        const direct = currentArea() !== 'legacy' && !!next && next.startsWith('/') && !next.startsWith('//')
+        if (next && !direct) try { sessionStorage.setItem(POST_LOGIN_KEY, next) } catch { /* sem armazenamento: volta para o início */ }
         const { error } = await supabase.auth.signInWithOAuth({
           provider: 'google',
-          options: { redirectTo: `${origin()}/` },
+          options: { redirectTo: `${origin()}${direct ? next : '/'}` },
         })
         if (error) throw error
       },

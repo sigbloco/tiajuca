@@ -18,6 +18,7 @@ import { MemberPicker } from '@/modules/members/MemberPicker'
 import { useCatalog } from '@/modules/structure/CatalogEditor'
 import { useSelectedCycle } from './SelectedCycle'
 import { setMemberCycleStatus } from './service'
+import { orgBase } from '@/core/hosts'
 
 interface WaitRow {
   id: string
@@ -87,7 +88,7 @@ export function WaitlistPage() {
   return (
     <div className="space-y-4">
       {canSeeVagas && (released
-        ? <Button asChild variant="outline" className="w-full"><Link to={`/${membership?.slug}/vagas`}><UsersRound className="h-4 w-4" /> Vagas</Link></Button>
+        ? <Button asChild variant="outline" className="w-full"><Link to={`${orgBase(membership?.slug)}/vagas`}><UsersRound className="h-4 w-4" /> Vagas</Link></Button>
         : <Button variant="outline" className="w-full opacity-50" disabled title="Ainda não liberado para o seu perfil"><UsersRound className="h-4 w-4" /> Vagas</Button>)}
 
       {canManage && cycleId && (

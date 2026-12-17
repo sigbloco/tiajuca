@@ -4,7 +4,7 @@
 
 Loja virtual pequena, com **retirada combinada** (sem entrega) e **pagamento antecipado**. Fica dentro do app do bloco:
 
-- Vitrine pública (sem login): `/<slug>/loja` — ex.: `https://tiajuca.cordaodatiajuca.workers.dev/tiajuca/loja`
+- Vitrine pública (sem login): `https://loja.tiajuca.com.br` (subdomínio próprio, ver `src/core/hosts.ts`); em localhost, `/<slug>/loja`. Links antigos `/<slug>/loja/...` redirecionam.
 - Painel (exige login e a permissão `shop.manage`): `/<slug>/gerenciar-loja` — também em **Organização → Loja**
 
 ## O que a loja faz

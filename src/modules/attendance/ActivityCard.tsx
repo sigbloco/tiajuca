@@ -12,6 +12,7 @@ import { promptBox } from '@/components/shared/DialogHost'
 import { usePermission } from '@/core/permissions'
 import { notifyChange } from '@/core/undo'
 import { type RosterRow, type InstrumentInfo, countable } from './attendanceData'
+import { orgBase } from '@/core/hosts'
 
 export function ActivityCard({ a, instruments, studentIds, slug, audience, staff, studentMembers, presentIds }: {
   a: Activity; instruments: InstrumentInfo[]; studentIds: Set<string>; slug?: string; audience?: AudienceInput[]
@@ -98,7 +99,7 @@ export function ActivityCard({ a, instruments, studentIds, slug, audience, staff
       <p className="w-12 shrink-0 font-display font-bold">{formatTime(a.start_time) || '—'}</p>
       <div className="min-w-0 flex-1 space-y-2">
         <div className="flex items-start justify-between gap-2">
-          <Link to={`/${slug}/presenca/${a.id}`} className="block min-w-0 break-words font-semibold hover:underline">{a.title}</Link>
+          <Link to={`${orgBase(slug)}/presenca/${a.id}`} className="block min-w-0 break-words font-semibold hover:underline">{a.title}</Link>
           {canManage && (
             <Button size="icon" variant="ghost" className="-mt-1 h-10 w-10 shrink-0 text-destructive" aria-label={`Cancelar ${cancelWord(a.activity_types?.name)}`} title={`Cancelar ${cancelWord(a.activity_types?.name)}`}
               disabled={cancel.isPending}
@@ -111,7 +112,7 @@ export function ActivityCard({ a, instruments, studentIds, slug, audience, staff
               const off = cancelledInst.has(i.id)
               return (
                 <span key={i.id} className={cn('inline-flex items-center rounded-full border border-border bg-card text-sm font-medium', off && 'opacity-60')}>
-                  <Link to={`/${slug}/presenca/${a.id}?naipe=${encodeURIComponent(i.section)}&inst=${encodeURIComponent(i.name)}`}
+                  <Link to={`${orgBase(slug)}/presenca/${a.id}?naipe=${encodeURIComponent(i.section)}&inst=${encodeURIComponent(i.name)}`}
                     className={cn('rounded-l-full py-1.5 pl-3 hover:bg-muted', canManage ? 'pr-1.5' : 'rounded-r-full pr-3')}>
                     <span className={off ? 'line-through' : undefined}>{i.name}</span>
                     {off ? <span className="ml-1.5 text-xs text-muted-foreground">sem aula</span> : countOf(i.name) && <span className="ml-1.5 text-muted-foreground">{countOf(i.name)}</span>}

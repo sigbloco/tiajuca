@@ -18,6 +18,7 @@ import { EventSheet } from '@/modules/events/EventSheet'
 import { MergedEventCard } from '@/modules/events/MergedEventCard'
 import { groupSimultaneous } from '@/modules/events/grouping'
 import { audienceSectionIds, getAudiencesFor, listActivities, type Activity } from '@/modules/events/service'
+import { orgBase } from '@/core/hosts'
 
 const ROLE_LABEL: Record<string, string> = { titular: 'Titular do bloco', direcao: 'Direção', professor: 'Professor/Monitor', integrante: 'Integrante' }
 
@@ -139,7 +140,7 @@ function UpcomingEvents({ orgId, memberId, slug, tz, filterByMine }: { orgId: st
   )
   return (
     <div className="space-y-3">
-      <div className="flex flex-wrap items-baseline gap-x-3"><h3>Próximos eventos</h3><Link className="text-primary hover:underline" to={`/${slug}/eventos`}>Ver agenda</Link></div>
+      <div className="flex flex-wrap items-baseline gap-x-3"><h3>Próximos eventos</h3><Link className="text-primary hover:underline" to={`${orgBase(slug)}/eventos`}>Ver agenda</Link></div>
       {(isLoading || (filterByMine && my.isLoading)) && <Skeleton className="h-16" />}
       {data && visible.length === 0 && <p className="text-muted-foreground">Nenhum evento agendado.</p>}
       {/* Ordem: o que acontece hoje (a aula, por exemplo), depois os destaques, depois os próximos dias. */}
@@ -201,7 +202,7 @@ function MyStatus({ orgId, memberId, slug, staff, direction }: { orgId: string; 
       <Stat compact size={valueSize} onSize={fit('status')} label="Status" value={data.status ?? 'Sem registro'} />
       {!staff && !direction && <Stat compact size={valueSize} onSize={fit('freq')} label="Frequência" labelShort="Freq." value={data.att ? `${Number(data.att.pct_present).toLocaleString('pt-BR')}%` : '—'} hint={data.att ? `${data.att.records} registros` : 'sem chamadas ainda'} />}
       {/* Quem recebe (equipe, direção): o próximo pagamento a receber, com atalho para "Pagamentos que recebo" em Meu perfil. */}
-      <Link to={receives ? `/${slug}/perfil` : `/${slug}/cobrancas`} className="flex min-w-0">
+      <Link to={receives ? `${orgBase(slug)}/perfil` : `${orgBase(slug)}/cobrancas`} className="flex min-w-0">
         {receives ? (
           <Stat compact size={valueSize} onSize={fit('valor')} label="A receber" labelShort="Receber" value={data.pay ? formatCurrency(Number(data.pay.amount)) : 'Nada pendente'} hint={data.pay ? `${data.pay.due_on < todayIso() ? "venceu" : "vence"} ${formatDate(data.pay.due_on)}` : undefined} />
         ) : (
@@ -282,7 +283,7 @@ export function HomePage() {
         <p className="text-muted-foreground">{line || `${membership.roles.length ? membership.roles.map((r) => ROLE_LABEL[r] ?? r).join(' · ') : 'Sem papel de acesso atribuído.'} em ${membership.name}`}</p>
       </div>
       {gaps && gaps.length > 0 && (
-        <Link to={`/${membership.slug}/perfil`} className="block" title={`Faltam: ${gaps.join(', ')}`}>
+        <Link to={`${orgBase(membership.slug)}/perfil`} className="block" title={`Faltam: ${gaps.join(', ')}`}>
           <Card className="flex items-center gap-3 border-primary/40 bg-primary/5 p-4 transition hover:bg-primary/10">
             <UserRound className="h-5 w-5 shrink-0 text-primary" aria-hidden />
             <p className="flex-1 font-semibold">Termine seu perfil</p>

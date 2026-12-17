@@ -21,6 +21,7 @@ import { MergedEventCard } from './MergedEventCard'
 import { HighlightCards, isSpecial } from './Highlights'
 import { RecurrenceDay } from './RecurrenceDay'
 import { COLOR_DOT, listActivities, materialize, type Activity } from './service'
+import { orgBase } from '@/core/hosts'
 
 const WEEK_HEAD = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S']
 
@@ -150,7 +151,7 @@ export function EventsPage() {
       <Button variant="add" onClick={() => setSheet({ activity: null })}><Plus className="h-4 w-4 shrink-0" /> Novo evento</Button>
       <EventsArchive kind="cancelled" items={archived.data?.cancelled ?? []} />
       <EventsArchive kind="trash" items={archived.data?.trashed ?? []} />
-      <SettingsButton to={`/${membership?.slug}/eventos/configuracoes`} />
+      <SettingsButton to={`${orgBase(membership?.slug)}/eventos/configuracoes`} />
     </ButtonRow>
   )
   // Eventos no mesmo horário viram um cartão só; a edição fica dentro do detalhe (toque na linha do evento).

@@ -6,12 +6,14 @@ import { Link, Outlet, useLocation, useParams } from 'react-router-dom'
 import { OrgLogo } from '@/components/shared/OrgLogo'
 import { Button, Card, Skeleton } from '@/components/ui/primitives'
 import { useAuth } from '@/core/auth'
+import { DEFAULT_ORG_SLUG } from '@/core/supabase'
 import { useAreaTheme } from '@/core/useAreaTheme'
 import { applyBrandToDocument } from '@/modules/auth/AuthLayout'
 import { useShopLabel } from '@/modules/site/useShopLabel'
 import { BackButton } from '@/components/shared/BackButton'
 import { LoginDialog } from './LoginDialog'
 import { StoreProvider, fetchStore, useStore } from './StoreContext'
+import { homeOf, shopBase, siteHome } from '@/core/hosts'
 
 /** Aviso de preço de integrante, logo abaixo do "Voltar": quem entrou vê que o preço dele está valendo; quem não entrou, o convite. */
 function MemberNotice() {
@@ -37,7 +39,7 @@ function Header() {
   return (
     <header className="sticky top-0 z-10 border-b border-border bg-header text-header-foreground">
       <div className="mx-auto flex max-w-5xl items-center justify-between gap-3 px-4 py-3">
-        <Link to={basePath} className="flex min-w-0 flex-1 items-center gap-2">
+        <Link to={homeOf(basePath)} className="flex min-w-0 flex-1 items-center gap-2">
           <OrgLogo name={store.org.name} logoPath={store.org.logo_path} className="h-10 w-10 shrink-0" />
           <span className="min-w-0 font-display text-lg font-extrabold leading-[1.05]" aria-label={shopLabel}>
             {/* Celular: primeira palavra numa linha e o resto na de baixo ("Boutique" / "da Tia"). */}
@@ -76,7 +78,7 @@ function Shell() {
       <Header />
       <LoginDialog />
       <main className="mx-auto max-w-5xl px-4 pb-6 pt-3">
-        {pathname.replace(/\/$/, '') === basePath ? <BackButton to="/site" name="o site" /> : <BackButton to={basePath} name={shopLabel} />}
+        {pathname.replace(/\/$/, '') === basePath ? <BackButton to={siteHome()} name="o site" /> : <BackButton to={homeOf(basePath)} name={shopLabel} />}
         {/* Na página de privacidade o aviso de preço não faz sentido. */}
         {!pathname.replace(/\/$/, '').endsWith('/privacidade') && <MemberNotice />}
         {notices.length > 0 && (
@@ -96,13 +98,13 @@ function Shell() {
 
 /** Moldura pública da loja: carrega vitrine + tema do bloco e provê o carrinho. Não exige login. */
 export function ShopLayout() {
-  const { orgSlug = '' } = useParams()
+  const { orgSlug = DEFAULT_ORG_SLUG } = useParams() // no subdomínio da loja o endereço não traz o slug
   const q = useQuery({ queryKey: ['shop', 'store', orgSlug], queryFn: () => fetchStore(orgSlug), staleTime: 15_000 })
   if (q.isLoading) return <div className="mx-auto max-w-5xl space-y-3 p-6"><Skeleton className="h-12" /><Skeleton className="h-64" /></div>
   if (q.isError) return <main className="mx-auto max-w-xl p-6"><Card className="p-6">Não foi possível carregar a loja agora. Tente novamente em instantes.</Card></main>
   if (!q.data) return <main className="mx-auto max-w-xl p-6"><Card className="p-6">Loja não encontrada.</Card></main>
   return (
-    <StoreProvider store={q.data} basePath={`/${orgSlug}/loja`}>
+    <StoreProvider store={q.data} basePath={shopBase(orgSlug)}>
       <Shell />
     </StoreProvider>
   )

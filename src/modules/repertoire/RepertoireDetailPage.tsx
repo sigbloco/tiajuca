@@ -17,6 +17,7 @@ import { COLOR_DOT } from '@/modules/events/service'
 import { RepertoireSheet } from './RepertoirePage'
 import { SongSheet } from './SongSheet'
 import { listRepertoires, listSongs, shareText, type Song } from './service'
+import { orgBase } from '@/core/hosts'
 
 export function RepertoireDetailPage() {
   const { repertoireId = '' } = useParams()
@@ -60,7 +61,7 @@ export function RepertoireDetailPage() {
   return (
     <div className="space-y-4">
       <div className="flex items-center gap-2">
-        <Button asChild size="icon" variant="ghost" aria-label="Voltar"><Link to={`/${membership?.slug}/repertorio`}><ArrowLeft className="h-5 w-5" /></Link></Button>
+        <Button asChild size="icon" variant="ghost" aria-label="Voltar"><Link to={`${orgBase(membership?.slug)}/repertorio`}><ArrowLeft className="h-5 w-5" /></Link></Button>
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2">{rep && <span className={cn('h-3 w-3 shrink-0 rounded-full', COLOR_DOT[rep.color])} />}<h1 className="break-words">{rep?.name ?? 'Repertório'}</h1></div>
           {rep?.description && <p className="text-muted-foreground">{rep.description}</p>}

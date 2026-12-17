@@ -6,6 +6,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { LoginPopup } from '@/modules/auth/LoginPopup'
 import { useMemberships } from '@/core/organization'
 import { Skeleton } from '@/components/ui/primitives'
+import { currentArea, membersUrl, shopUrl } from '@/core/hosts'
 import { DEFAULT_ORG_SLUG, supabase } from '@/core/supabase'
 import type { OrgTheme } from '@/core/theme'
 import { areaOverrides, mix, resolveColors } from '@/core/themeModel'
@@ -56,6 +57,8 @@ export function LandingPage() {
   const [loginOpen, setLoginOpen] = useState(params.has('entrar'))
   const closeLogin = (o: boolean) => { setLoginOpen(o); if (!o && params.has('entrar')) { params.delete('entrar'); params.delete('voltar'); setParams(params, { replace: true }) } }
   const { data: mine } = useMemberships()
+  // Com subdomínios, o login fica na área dos integrantes: o botão do site só leva para lá.
+  const split = currentArea() !== 'legacy'
   useEffect(() => {
     if (!data) return
     applyBrandToDocument({ name: data.org.name, logo_path: data.org.logo_path })
@@ -66,6 +69,7 @@ export function LandingPage() {
 
   if (isLoading) return <main className="mx-auto max-w-md space-y-4 px-4 py-10"><Skeleton className="mx-auto h-32 w-32 rounded-full" /><Skeleton className="h-8" /><Skeleton className="h-24" /></main>
   if (isError || !data) {
+    if (split) return <main className="mx-auto max-w-md px-4 py-16 text-center"><Link to={membersUrl(DEFAULT_ORG_SLUG)} className="font-semibold text-primary underline">Entrar</Link></main>
     return <main className="mx-auto max-w-md px-4 py-16 text-center"><button type="button" onClick={() => setLoginOpen(true)} className="font-semibold text-primary underline">Entrar</button><LoginPopup open={loginOpen} onOpenChange={closeLogin} /></main>
   }
   const { org, site } = data
@@ -124,7 +128,7 @@ export function LandingPage() {
                 </Under>
               ))}
               {k === 'shop' && site.show_shop !== false && data.shop_product && !under('shop') && (
-                <Link to={`/${slug}/loja/produto/${data.shop_product.slug}`}
+                <Link to={shopUrl(slug, `/produto/${data.shop_product.slug}`)}
                   className={`flex w-full items-center gap-3 overflow-hidden rounded-3xl bg-card p-2 pr-5 text-left font-display text-lg font-bold text-foreground shadow-card transition hover:-translate-y-0.5 hover:shadow-lg`}>
                   {data.shop_product.image_path
                     ? <img src={imageUrl(data.shop_product.image_path)} alt="" className="h-16 w-16 shrink-0 rounded-2xl object-contain" style={{ backgroundColor: shopMuted }} />
@@ -133,7 +137,7 @@ export function LandingPage() {
                 </Link>
               )}
               {k === 'shop' && site.show_shop !== false && (
-                <Under on={under('shop')} to={`/${slug}/loja`} className={`${pill} bg-card text-foreground ${site.shake_button === 'shop' ? 'animate-attention trim-ring' : ''}`}><ShoppingBag className="h-5 w-5" /> {site.shop_label || 'Loja'}{under('shop') && chip}</Under>
+                <Under on={under('shop')} to={shopUrl(slug)} className={`${pill} bg-card text-foreground ${site.shake_button === 'shop' ? 'animate-attention trim-ring' : ''}`}><ShoppingBag className="h-5 w-5" /> {site.shop_label || 'Loja'}{under('shop') && chip}</Under>
               )}
               {k === 'albums' && site.show_albums !== false && (
                 <Under on={under('albums')} to={`/${slug}/fotos`} className={`${pill} bg-card text-foreground ${site.shake_button === 'albums' ? 'animate-attention trim-ring' : ''}`}><Images className="h-5 w-5" /> {site.albums_label || 'Fotos'}{under('albums') && chip}</Under>
@@ -141,8 +145,8 @@ export function LandingPage() {
               {k === 'release' && site.show_release !== false && site.release_url && (
                 <Under on={under('release')} href={site.release_url} className={`${pill} bg-card text-foreground ${site.shake_button === 'release' ? 'animate-attention trim-ring' : ''}`}><Newspaper className="h-5 w-5" /> {site.release_label || 'Release'}{under('release') && chip}</Under>
               )}
-              {k === 'login' && site.show_login !== false && (session && mine?.length
-                ? <Link to={`/${mine[0].slug}`} className={`${pill} bg-card text-foreground`}><LogIn className="h-5 w-5" /> {site.login_label || 'Área dos integrantes'}</Link>
+              {k === 'login' && site.show_login !== false && (split || (session && mine?.length)
+                ? <Link to={membersUrl(mine?.[0]?.slug ?? slug)} className={`${pill} bg-card text-foreground ${split && site.shake_button === 'login' ? 'animate-attention trim-ring' : ''}`}><LogIn className="h-5 w-5" /> {site.login_label || 'Área dos integrantes'}</Link>
                 : <button type="button" onClick={() => setLoginOpen(true)} className={`${pill} bg-card text-foreground ${site.shake_button === 'login' ? 'animate-attention trim-ring' : ''}`}><LogIn className="h-5 w-5" /> {site.login_label || 'Área dos integrantes'}</button>)}
             </Fragment>
           ))}

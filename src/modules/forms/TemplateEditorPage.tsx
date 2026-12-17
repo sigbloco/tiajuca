@@ -5,6 +5,7 @@ import { useSetCrumbOverride } from '@/core/breadcrumb'
 import { useOrganization } from '@/core/organization'
 import { FieldsTab } from './FieldsTab'
 import { useSectionTemplates } from './SectionTemplatesPage'
+import { orgBase } from '@/core/hosts'
 
 /** Edita uma seção modelo com o mesmo editor dos formulários (ordem, ocultar, apagar, adicionar e editar perguntas). As mudanças valem para as próximas inserções. */
 export function TemplateEditorPage() {
@@ -12,7 +13,7 @@ export function TemplateEditorPage() {
   const { membership } = useOrganization()
   const { data, isLoading } = useSectionTemplates()
   const t = data?.find((x) => x.id === templateId)
-  const base = `/${membership?.slug}/formularios`
+  const base = `${orgBase(membership?.slug)}/formularios`
   useSetCrumbOverride(t ? [
     { label: 'Formulários', to: base }, { label: 'Configurações', to: `${base}/configuracoes` }, { label: 'Seções modelo', to: `${base}/configuracoes` }, { label: t.name },
   ] : null)
