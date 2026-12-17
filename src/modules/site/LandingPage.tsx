@@ -65,7 +65,7 @@ export function LandingPage() {
   }, [data])
 
   // Cores da página inicial: as gerais + as de Interface → Site. Ao sair, voltam as gerais.
-  useAreaTheme(data?.org.theme, 'site')
+  useAreaTheme(data?.org.theme, 'site', data?.org)
 
   if (isLoading) return <main className="mx-auto max-w-md space-y-4 px-4 py-10"><Skeleton className="mx-auto h-32 w-32 rounded-full" /><Skeleton className="h-8" /><Skeleton className="h-24" /></main>
   if (isError || !data) {

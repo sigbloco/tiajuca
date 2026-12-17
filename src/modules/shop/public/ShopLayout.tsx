@@ -69,7 +69,7 @@ function Shell() {
   const shopLabel = useShopLabel(store.org.slug)
   const { pathname } = useLocation()
   // Cores: as gerais do bloco + as da loja (Interface → Loja). Ao sair da loja, voltam as gerais.
-  useAreaTheme(store.org.theme, 'shop')
+  useAreaTheme(store.org.theme, 'shop', store.org)
   useEffect(() => {
     applyBrandToDocument({ name: shopLabel, logo_path: store.org.logo_path })
   }, [store, shopLabel])

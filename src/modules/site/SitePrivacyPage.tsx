@@ -11,7 +11,7 @@ import { buildSitePrivacyNotice } from './privacy'
 /** Política de privacidade do site e da área dos integrantes (pública; o Google pede o link dela para o login). */
 export function SitePrivacyPage() {
   const { data, isLoading } = usePublicSite(DEFAULT_ORG_SLUG)
-  useAreaTheme(data?.org.theme, 'site')
+  useAreaTheme(data?.org.theme, 'site', data?.org)
   const name = data?.org.name ?? ''
   useEffect(() => { if (name) document.title = `Política de privacidade · ${name}` }, [name])
   const email = data?.site.links?.find((l) => l.kind === 'email' && l.value)?.value ?? null

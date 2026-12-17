@@ -1,3 +1,4 @@
+import { INSTANCE_BRAND } from './brand'
 import { areaOverrides, applyThemeVars, resolveColors, themeVars, type ThemeArea, type ThemeJson } from './themeModel'
 
 /** Tema do bloco (JSON em `organizations.theme`). Veja `themeModel.ts` para as áreas Geral, Site e Loja. */
@@ -27,11 +28,20 @@ export function applyTheme(theme: OrgTheme | null | undefined, { cache = true } 
   }
 }
 
+/** Guarda as cores gerais sem aplicá-las agora (site e loja aplicam as da própria área). */
+export function cacheTheme(theme: OrgTheme | null | undefined) {
+  if (!theme) return
+  try { localStorage.setItem(CACHE_KEY, JSON.stringify(theme)) } catch { /* ignorar */ }
+}
+
+/** Na abertura: as cores guardadas no aparelho ou, na primeira visita, as da instância (nunca o cinza-padrão). */
 export function applyCachedTheme() {
+  let theme: OrgTheme = INSTANCE_BRAND.theme
   try {
     const raw = localStorage.getItem(CACHE_KEY)
-    if (raw) applyTheme(JSON.parse(raw) as OrgTheme, { cache: false })
+    if (raw) theme = JSON.parse(raw) as OrgTheme
   } catch {
     /* ignorar */
   }
+  applyTheme(theme, { cache: false })
 }
