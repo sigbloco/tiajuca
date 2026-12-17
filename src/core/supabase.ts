@@ -13,6 +13,21 @@ export function setViewAsHeader(memberId: string | null) { viewAsMember = member
 export const REAL_IDENTITY: [string, string] = ['x-view-as-skip', '1']
 export const VIEW_AS_READ_ONLY = 'No modo “ver como” nada é gravado. Saia da visualização para salvar.'
 
+/**
+ * Leituras públicas (site, fotos, loja, formulário): funcionam sem login. Se o login guardado no aparelho for recusado pelo banco
+ * (encerrado em outro aparelho, conta removida), a consulta é repetida sem ele, em vez de o site inteiro ficar sem carregar.
+ */
+const PUBLIC_READS = ['get_public_site', 'get_public_albums', 'get_public_org', 'get_public_form', 'shop_get_public_store']
+const isPublicRead = (href: string) => PUBLIC_READS.some((name) => new RegExp(`/rest/v1/rpc/${name}(?:[?#]|$)`).test(href))
+
+export async function retryPublicWithoutLogin(href: string, init: RequestInit | undefined, res: Response, doFetch: typeof fetch = fetch): Promise<Response> {
+  if (res.status !== 401 || !anonKey || !isPublicRead(href)) return res
+  const headers = new Headers(init?.headers)
+  if (headers.get('Authorization') === `Bearer ${anonKey}`) return res
+  headers.set('Authorization', `Bearer ${anonKey}`)
+  return doFetch(href, { ...init, headers })
+}
+
 export const viewAsFetch: typeof fetch = (input, init) => {
   const href = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url
   if (!href.includes('/rest/v1/')) return fetch(input, init)
@@ -27,7 +42,9 @@ export const viewAsFetch: typeof fetch = (input, init) => {
     }
     headers.set('x-view-as', viewAsMember)
   }
-  return fetch(input, { ...init, headers })
+  const sent = { ...init, headers }
+  if (!isPublicRead(href)) return fetch(input, sent)
+  return fetch(href, sent).then((res) => retryPublicWithoutLogin(href, sent, res))
 }
 
 // Somente a chave pública. A segurança real está nas políticas RLS do banco.
