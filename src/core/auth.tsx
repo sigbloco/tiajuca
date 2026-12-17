@@ -1,6 +1,6 @@
 import type { Session } from '@supabase/supabase-js'
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
-import { currentArea } from './hosts'
+import { HOSTS, currentArea, setMembersHint } from './hosts'
 import { supabase } from './supabase'
 
 interface AuthContextValue {
@@ -38,7 +38,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setSession(data.session)
       setLoading(false)
     })
-    const { data: sub } = supabase.auth.onAuthStateChange((_event, s) => { if (s) signingOut = false; setSession(s) })
+    const { data: sub } = supabase.auth.onAuthStateChange((_event, s) => {
+      if (s) signingOut = false
+      // Na área dos integrantes, avisa o site (outro subdomínio) se há login, para o botão levar direto ou abrir a janela.
+      if (currentArea() === 'members') setMembersHint(!!s)
+      setSession(s)
+    })
     return () => sub.subscription.unsubscribe()
   }, [])
 
@@ -48,12 +53,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       loading,
       async signInWithGoogle(next) {
         // Nos subdomínios (loja, integrantes) o Google volta direto para a página pedida: a raiz de cada um é outra página.
+        // A janela do site manda a pessoa para a área dos integrantes (URL completa, só desse endereço): a sessão nasce lá.
         // No endereço único, volta para "/" e o RootRedirect leva ao caminho guardado.
+        const toMembers = !!HOSTS && !!next && next.startsWith(`https://${HOSTS.members}/`)
         const direct = currentArea() !== 'legacy' && !!next && next.startsWith('/') && !next.startsWith('//')
-        if (next && !direct) try { sessionStorage.setItem(POST_LOGIN_KEY, next) } catch { /* sem armazenamento: volta para o início */ }
+        if (next && !direct && !toMembers) try { sessionStorage.setItem(POST_LOGIN_KEY, next) } catch { /* sem armazenamento: volta para o início */ }
         const { error } = await supabase.auth.signInWithOAuth({
           provider: 'google',
-          options: { redirectTo: `${origin()}${direct ? next : '/'}` },
+          options: { redirectTo: toMembers ? next : `${origin()}${direct ? next : '/'}` },
         })
         if (error) throw error
       },

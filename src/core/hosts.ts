@@ -11,7 +11,7 @@ export const HOSTS: HostConfig | null = env.VITE_SITE_HOST && env.VITE_SHOP_HOST
   : null
 
 const LOCAL = /^(localhost|127\.0\.0\.1|\[::1\]|.+\.localhost)$/
-/** Endereços antigos de login: hoje o login fica na área dos integrantes. */
+/** Endereços de login antigos: hoje o login é a janela do site (/?entrar=1). */
 const AUTH_PATHS = new Set(['entrar', 'cadastro', 'verifique-seu-email', 'recuperar-senha', 'redefinir-senha'])
 
 /** Qual parte do sistema este endereço mostra. "legacy": tudo num endereço só (localhost, workers.dev, sem configuração). */
@@ -48,9 +48,11 @@ export function hostRedirect(hostname: string, path: string, cfg: HostConfig | n
     else { target = 'members'; to = `/${segs.slice(1).join('/')}` }
   } else if (segs[0] === 'f' || segs[0] === 'site' || (segs[0] === 'privacidade' && target !== 'shop')) { // a loja tem o seu próprio aviso
     target = 'site'
-  } else if (AUTH_PATHS.has(segs[0] ?? '') || (segs.length === 0 && target === 'site' && /[?&]entrar(=|&|#|$)/.test(tail))) {
-    // O login dos integrantes fica no subdomínio deles (a sessão vale só para o endereço em que se entrou).
-    if (target !== 'members' || segs[0] !== 'entrar') return `https://${cfg.members}/entrar`
+  } else if (AUTH_PATHS.has(segs[0] ?? '')) {
+    // O login é a janela do site; o Google devolve a pessoa já logada na área dos integrantes. Guarda a página pedida (voltar).
+    const query = tail.startsWith('?') ? tail.slice(1).split('#')[0] : ''
+    const back = target === 'members' ? new URLSearchParams(query).get('voltar') : null
+    return `https://${cfg.site}/?entrar=1${back ? `&voltar=${encodeURIComponent(back)}` : ''}`
   }
   if (target === area && to === pathname) return null
   return `https://${hostFor(target, cfg)}${to}${tail}`
@@ -78,6 +80,25 @@ export const photosUrl = (slug: string) => (HOSTS?.photos ? urlFor('photos', `/$
 export const shopUrl = (slug: string, rest = '') => urlFor('shop', `/${slug}/loja${rest}`, rest || '/')
 /** Página da área dos integrantes; `rest` começa com "/" ou é vazio. */
 export const membersUrl = (slug: string, rest = '', absolute = false) => urlFor('members', `/${slug}${rest}`, rest || '/', absolute)
+
+/**
+ * Aviso, entre os subdomínios, de que este aparelho está logado na área dos integrantes (cookie no domínio comum, sem dado pessoal).
+ * O site não enxerga a sessão de lá: com o aviso, o botão leva direto à área; sem ele, abre a janela de login.
+ * É só uma dica: se a sessão tiver acabado, a área manda de volta para a janela.
+ */
+const HINT = 'sigbloco_integrante'
+function sharedDomain(cfg: HostConfig): string | null {
+  const a = cfg.site.split('.').reverse(), b = cfg.members.split('.').reverse()
+  const common: string[] = []
+  for (let i = 0; i < Math.min(a.length, b.length) && a[i] === b[i]; i++) common.push(a[i])
+  return common.length >= 2 ? common.reverse().join('.') : null
+}
+export function setMembersHint(on: boolean) {
+  const domain = HOSTS && sharedDomain(HOSTS)
+  if (!domain || LOCAL.test(window.location.hostname)) return
+  document.cookie = `${HINT}=${on ? '1' : ''}; domain=.${domain}; path=/; max-age=${on ? 60 * 60 * 24 * 365 : 0}; SameSite=Lax; Secure`
+}
+export const hasMembersHint = () => document.cookie.split('; ').some((c) => c === `${HINT}=1`)
 
 /** Prefixo dos caminhos da área dos integrantes: "" no subdomínio dela, "/<slug>" no endereço único. */
 export const orgBase = (slug: string | undefined) => (here() === 'members' ? '' : `/${slug ?? ''}`)
