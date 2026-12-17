@@ -6,6 +6,7 @@ import { useOrganization } from '@/core/organization'
 import { hasPermission } from '@/core/permissions'
 import { useMyReleases } from '@/modules/access/pageReleaseData'
 import { HUBS, NAV_ITEMS, type HubKey, type NavItem } from './navigation'
+import { orgBase } from '@/core/hosts'
 
 /** Páginas do hub que a pessoa pode abrir (só o que o acesso dela permite). */
 export function useHubItems(hub: HubKey): NavItem[] {
@@ -25,7 +26,7 @@ export function HubCards({ hub }: { hub: HubKey }) {
   const { membership } = useOrganization()
   const items = useHubItems(hub)
   const rel = useMyReleases()
-  const base = `/${membership?.slug}`
+  const base = `${orgBase(membership?.slug)}`
   return (
       <BalancedGrid>
         {items.map((i) => {

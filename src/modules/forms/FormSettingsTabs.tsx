@@ -3,12 +3,13 @@ import { Link, useLocation } from 'react-router-dom'
 import { LabelFitRow } from '@/components/shared/LabelFitRow'
 import { Button } from '@/components/ui/primitives'
 import { useOrganization } from '@/core/organization'
+import { orgBase } from '@/core/hosts'
 
 /** Páginas de Formulários → Configurações, como botões de alternância (a aberta fica marcada). */
 export function FormSettingsTabs() {
   const { membership } = useOrganization()
   const { pathname } = useLocation()
-  const base = `/${membership?.slug}/formularios/configuracoes`
+  const base = `${orgBase(membership?.slug)}/formularios/configuracoes`
   const tabs = [
     { to: base, label: 'Seções modelo', icon: LayoutTemplate },
     { to: `${base}/listas`, label: 'Listas do cadastro', icon: ListChecks },

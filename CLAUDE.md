@@ -19,6 +19,7 @@ Comandos: `npm run typecheck`, `npm test`, `npx vite build`, `npm audit`. Não h
 - **Loja** (pública): `src/modules/shop/{public,orders,payments}`, rotas `/:org/loja/*`; admin em `shop/admin` (`/:org/gerenciar-loja`). Edges: `shop-checkout`, `shop-order-public`, `shop-infinitepay-webhook`, `shop-mailer`, `shop-admin`.
 - **Área dos integrantes**: o resto de `src/modules`, rotas `/:org/*` sob `RequireAuth` + `OrgGate`. Edges: `billing-pay-link`, `billing-infinitepay-webhook`, `drive-sync`, `drive-search`, `album-preview`.
 - Formulário público: `/f/:org/:form`.
+- **Subdomínios** (`src/core/hosts.ts`, nomes em `.env.production`): site em `www.tiajuca.com.br`, loja em `loja.` (vitrine na raiz) e área dos integrantes em `integrantes.` (área na raiz, login em `/entrar`). Cada um tem a sua tabela de rotas em `routes.tsx`; a sessão do login vale só no subdomínio em que se entrou. Links do formato antigo (`/<slug>/loja/...`, `/<slug>/...`) e endereços não oficiais (workers.dev, sem `www`) redirecionam em `main.tsx`; por isso as Edge Functions e os e-mails continuam montando `/<slug>/...`. Em localhost (e sem as variáveis) tudo fica num endereço só. Caminhos da área: `orgBase(slug)`; da loja: `basePath`/`shopBase`; links entre áreas: `siteHome`, `shopUrl`, `membersUrl`.
 
 ## Regras de negócio vigentes (resumo)
 

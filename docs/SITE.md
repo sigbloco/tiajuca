@@ -11,5 +11,5 @@ Página inicial (`/` e `/site`), álbuns (`/:slug/fotos`), loja e formulários p
 Configurável no painel: nome, logo, cores (`organizations.theme`), textos e botões do site, Pix, contatos da loja, remetente de e-mail.
 Ainda fixo no código (inventário completo na seção 8.5 do `REVISAO.md`):
 - `index.html`: título, descrição e `og:*` padrão (o Worker substitui título/descrição pelos do painel); `public/manifest.webmanifest` e `public/brand/*`;
-- slug do bloco em `.env.production` (`VITE_DEFAULT_ORG_SLUG`) e `wrangler.jsonc` (`ORG_SLUG`, `SUPABASE_URL`, `SUPABASE_KEY`);
+- slug do bloco e subdomínios do site, da loja e da área dos integrantes em `.env.production` (`VITE_DEFAULT_ORG_SLUG`, `VITE_SITE_HOST`, `VITE_SHOP_HOST`, `VITE_MEMBERS_HOST`) e `wrangler.jsonc` (`ORG_SLUG`, `SUPABASE_URL`, `SUPABASE_KEY`);
 - cor padrão `#E93D2B`, fuso `America/Sao_Paulo`, DDI 55 / DDD 21, cidade do BR Code, vocabulário "ensaio", conta SMTP única.

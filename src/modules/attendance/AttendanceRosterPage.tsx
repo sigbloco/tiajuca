@@ -19,6 +19,7 @@ import { useSetCrumbOverride } from '@/core/breadcrumb'
 import { GroupLink } from '@/modules/members/GroupLink'
 import { MemberAvatar } from '@/modules/members/MemberAvatar'
 import { type Status, type RosterRow, useStatuses, cycleOf, useInstrumentCatalog, useStudentInstruments, useMySectionIds, useClassMembers } from './attendanceData'
+import { orgBase } from '@/core/hosts'
 
 // Cores por semântica (presença conta como presente → verde; demais → neutro/alerta), via tokens de tema.
 export const statusClass = (s: Status, active: boolean) =>
@@ -214,8 +215,8 @@ export function AttendanceRosterPage() {
   // Aula/oficina: "Presença" no caminho abre a lista do dia (todos os naipes), mesmo quando se chegou direto na chamada do naipe.
   useSetCrumbOverride(activity.data && membership
     ? (isClass
-      ? [{ label: 'Oficina', to: `/${membership.slug}/oficina` }, { label: 'Presença', to: `/${membership.slug}/presenca?dia=${activity.data.activity_date}` }, { label: 'Chamada' }]
-      : [{ label: 'Calendário', to: `/${membership.slug}/eventos` }, { label: activity.data.title }, { label: 'Presença' }])
+      ? [{ label: 'Oficina', to: `${orgBase(membership.slug)}/oficina` }, { label: 'Presença', to: `${orgBase(membership.slug)}/presenca?dia=${activity.data.activity_date}` }, { label: 'Chamada' }]
+      : [{ label: 'Calendário', to: `${orgBase(membership.slug)}/eventos` }, { label: activity.data.title }, { label: 'Presença' }])
     : null)
 
   return (

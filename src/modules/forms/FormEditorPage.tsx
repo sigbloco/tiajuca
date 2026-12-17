@@ -12,6 +12,7 @@ import { SendTab } from './SendSection'
 import { useForm } from './service'
 import { SettingsTab } from './SettingsTab'
 import { SubmissionsTab } from './SubmissionsTab'
+import { orgBase } from '@/core/hosts'
 
 const TABS = [{ key: 'settings', label: 'Configurações' }, { key: 'header', label: 'Cabeçalho' }, { key: 'fields', label: 'Campos' }, { key: 'send', label: 'Envio' }, { key: 'submissions', label: 'Respostas' }] as const
 
@@ -23,14 +24,14 @@ export function FormEditorPage() {
   const [tab, setTab] = useState<(typeof TABS)[number]['key']>('settings')
   useRegisterCrumb(TABS.find((t) => t.key === tab)!.label, () => setTab('settings'), true, 0)
   // Caminho: Formulários • nome do formulário • aba aberta.
-  useSetCrumbOverride(form ? [{ label: 'Formulários', to: `/${membership?.slug}/formularios` }, { label: form.title }] : null)
+  useSetCrumbOverride(form ? [{ label: 'Formulários', to: `${orgBase(membership?.slug)}/formularios` }, { label: form.title }] : null)
   if (isLoading || !form) return <Skeleton className="h-40" />
   return (
     <div className="space-y-4">
       <div className="flex items-center gap-2">
-        <Button asChild size="icon" variant="ghost" aria-label="Voltar"><Link to={`/${membership?.slug}/formularios`}><ArrowLeft className="h-5 w-5" /></Link></Button>
+        <Button asChild size="icon" variant="ghost" aria-label="Voltar"><Link to={`${orgBase(membership?.slug)}/formularios`}><ArrowLeft className="h-5 w-5" /></Link></Button>
         <h1 className="min-w-0 flex-1 break-words">{form.title}</h1>
-        <FitButton icon={Eye} label="Visualizar" href={`/${membership?.slug}/previa/${form.id}`} newTab />
+        <FitButton icon={Eye} label="Visualizar" href={`${orgBase(membership?.slug)}/previa/${form.id}`} newTab />
       </div>
       <ButtonRow role="tablist" split={[2, 3]}>
         {TABS.map((t) => (

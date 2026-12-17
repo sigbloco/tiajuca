@@ -1,4 +1,5 @@
 import { useMutation, useQuery } from '@tanstack/react-query'
+import { homeOf } from '@/core/hosts'
 import { ButtonRow } from '@/components/shared/ButtonRow'
 import { ChevronDown, Copy, Flame, Mail } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
@@ -351,7 +352,7 @@ export function OrderLookupPage() {
           {data && <OrderView key={data.order.code} defaultOpen data={data} phone={phone} onRefresh={refresh} refreshing={search.isPending} />}
         </>
       )}
-      <Link className="block text-center font-semibold text-primary hover:underline" to={basePath}>Voltar à loja</Link>
+      <Link className="block text-center font-semibold text-primary hover:underline" to={homeOf(basePath)}>Voltar à loja</Link>
     </div>
   )
 }

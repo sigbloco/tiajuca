@@ -16,6 +16,7 @@ import { PickupPointsTab } from './PickupPointsTab'
 import { ProductsTab } from './ProductsTab'
 import { StockTab } from './StockTab'
 import { getSettings, missingSetup } from './settings'
+import { orgBase, shopUrl } from '@/core/hosts'
 
 const TABS = [
   { key: 'orders', label: 'Pedidos' },
@@ -43,12 +44,12 @@ export function ShopAdminPage() {
         <h1>Loja</h1>
         <div className="flex gap-2">
           <Button asChild variant="outline" className="min-h-11 min-w-11 px-3">
-            <a href={`/${membership?.slug}/loja`} target="_blank" rel="noreferrer" aria-label="Ver a página" title="Ver a página"><ExternalLink className="h-5 w-5" /><span className="ml-2 hidden md:inline">Ver a página</span></a>
+            <a href={shopUrl(membership?.slug ?? '')} target="_blank" rel="noreferrer" aria-label="Ver a página" title="Ver a página"><ExternalLink className="h-5 w-5" /><span className="ml-2 hidden md:inline">Ver a página</span></a>
           </Button>
           <SettingsButton role="tab" aria-selected={tab === 'payments'} active={tab === 'payments'} className="min-h-11 min-w-11" onClick={() => setTab('payments')} />
           {canTheme && (
             <Button asChild variant="outline" size="icon" className="min-h-11 min-w-11">
-              <Link to={`/${membership?.slug}/interface?area=shop`} aria-label="Interface" title="Interface"><Palette className="h-5 w-5" /></Link>
+              <Link to={`${orgBase(membership?.slug)}/interface?area=shop`} aria-label="Interface" title="Interface"><Palette className="h-5 w-5" /></Link>
             </Button>
           )}
         </div>

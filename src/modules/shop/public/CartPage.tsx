@@ -1,4 +1,5 @@
 import { KitChip } from '@/modules/shop/KitChip'
+import { homeOf } from '@/core/hosts'
 import { Trash2 } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { Button, Card, EmptyState } from '@/components/ui/primitives'
@@ -18,7 +19,7 @@ export function CartPage() {
       <div className="space-y-3">
         <h1>Carrinho</h1>
         <EmptyState>Seu carrinho está vazio.</EmptyState>
-        <Link className="font-semibold text-primary hover:underline" to={basePath}>Ver produtos</Link>
+        <Link className="font-semibold text-primary hover:underline" to={homeOf(basePath)}>Ver produtos</Link>
       </div>
     )
   }

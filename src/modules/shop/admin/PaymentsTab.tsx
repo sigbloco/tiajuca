@@ -15,12 +15,13 @@ import { invokeShop } from '../public/api'
 import { formatDateTime } from '@/core/format'
 import { DEFAULT_CREDIT_FEES_PCT } from '../payments/pix'
 import { cleanHandle, fromSettings, getPaymentChange, getSettings, saveSettings, toSettings, validateSettings, type SettingsForm, type ShopSettings } from './settings'
+import { siteUrl } from '@/core/hosts'
 
 function SettingsFormView({ initial, initialShopName }: { initial: ShopSettings; initialShopName: string }) {
   const orgId = useOrgId()
   const { membership } = useOrganization()
   const qc = useQueryClient()
-  const [f, setF] = useState<SettingsForm>(() => fromSettings(initial, window.location.origin))
+  const [f, setF] = useState<SettingsForm>(() => fromSettings(initial, siteUrl('', true)))
   const [baseline, setBaseline] = useState(() => JSON.stringify(f))
   const [shopName, setShopName] = useState(initialShopName)
   const [nameBaseline, setNameBaseline] = useState(initialShopName)

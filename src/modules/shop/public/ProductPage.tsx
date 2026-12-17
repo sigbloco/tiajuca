@@ -1,4 +1,5 @@
 import { ButtonRow } from '@/components/shared/ButtonRow'
+import { homeOf } from '@/core/hosts'
 import { KitChip } from '@/modules/shop/KitChip'
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
@@ -23,7 +24,7 @@ export function ProductPage() {
   const [photo, setPhoto] = useState(0)
 
   if (!product) {
-    return <Card className="p-6">Produto não encontrado. <Link className="font-semibold text-primary hover:underline" to={basePath}>Voltar à loja</Link></Card>
+    return <Card className="p-6">Produto não encontrado. <Link className="font-semibold text-primary hover:underline" to={homeOf(basePath)}>Voltar à loja</Link></Card>
   }
   // Com uma única variação disponível ela já vem escolhida.
   const variantId = picked || (product.variants.length === 1 && product.variants[0].available !== 0 ? product.variants[0].id : '')
@@ -34,7 +35,7 @@ export function ProductPage() {
 
   return (
     <div className="space-y-3">
-      <Link className="text-sm font-semibold text-primary hover:underline" to={basePath}>← Voltar à loja</Link>
+      <Link className="text-sm font-semibold text-primary hover:underline" to={homeOf(basePath)}>← Voltar à loja</Link>
       <div className="grid gap-6 md:grid-cols-2">
         <div className="space-y-2">
           {product.images.length > 0

@@ -6,6 +6,7 @@ import { Toaster } from 'sonner'
 import { DialogHost } from '@/components/shared/DialogHost'
 import { router } from '@/app/routes'
 import { AuthProvider } from '@/core/auth'
+import { HOSTS, hostRedirect } from '@/core/hosts'
 import { startGlueConnectives } from '@/core/glueConnectives'
 import { applyCachedTheme } from '@/core/theme'
 import '@/styles/index.css'
@@ -22,7 +23,10 @@ const queryClient = new QueryClient({
   defaultOptions: { queries: { staleTime: 30_000, retry: 1, refetchOnWindowFocus: false } },
 })
 
-createRoot(document.getElementById('root')!).render(
+// Link do formato antigo ou endereço não oficial: vai para o subdomínio certo antes de desenhar qualquer coisa.
+const moveTo = hostRedirect(window.location.hostname, window.location.pathname + window.location.search + window.location.hash, HOSTS)
+if (moveTo) window.location.replace(moveTo)
+else createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <QueryClientProvider client={queryClient}>
       <AuthProvider>

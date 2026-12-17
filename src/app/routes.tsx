@@ -3,8 +3,9 @@ import { Navigate, Outlet, createBrowserRouter, useLocation, useParams } from 'r
 import { LoadingScreen } from '@/components/shared/LoadingScreen'
 import { isSigningOut, takePostLoginPath, useAuth } from '@/core/auth'
 import { OrganizationProvider, useMemberships, useOrganization } from '@/core/organization'
-import { isSupabaseConfigured } from '@/core/supabase'
-import { NoOrganizationPage } from '@/modules/auth/pages'
+import { currentArea, isExternal, siteHome } from '@/core/hosts'
+import { DEFAULT_ORG_SLUG, isSupabaseConfigured } from '@/core/supabase'
+import { MembersLoginPage, NoOrganizationPage } from '@/modules/auth/pages'
 import { LandingPage } from '@/modules/site/LandingPage'
 import { RouteError } from './RouteError'
 
@@ -94,17 +95,29 @@ function RootRedirect() {
   return <LandingPage />
 }
 
+/** Vai para `to`: caminho deste endereço ou URL de outro subdomínio (que o roteador não alcança). */
+function GoTo({ to }: { to: string }) {
+  const external = isExternal(to)
+  useEffect(() => { if (external) window.location.replace(to) }, [external, to])
+  return external ? <Loading /> : <Navigate to={to} replace />
+}
+
+const AREA = currentArea()
+
 function RequireAuth() {
   const { session, loading } = useAuth()
   const { pathname, search } = useLocation() // hook ANTES de qualquer return: com o login ainda carregando, a ordem dos hooks mudava e a tela ficava em branco
   if (loading) return <Loading />
-  // Saiu de propósito: vai para a página inicial, sem abrir o login.
-  if (!session && isSigningOut()) return <Navigate to="/" replace />
-  return session ? <Outlet /> : <Navigate to={`/?entrar=1&voltar=${encodeURIComponent(pathname + search)}`} replace />
+  const members = AREA === 'members'
+  // Saiu de propósito: vai para a página inicial (no subdomínio dos integrantes, o site), sem abrir o login.
+  if (!session && isSigningOut()) return <GoTo to={members ? siteHome() : '/'} />
+  if (session) return <Outlet />
+  const back = encodeURIComponent(pathname + search)
+  return <Navigate to={members ? `/entrar?voltar=${back}` : `/?entrar=1&voltar=${back}`} replace />
 }
 
 function OrgRoute() {
-  const { orgSlug = '' } = useParams()
+  const { orgSlug = DEFAULT_ORG_SLUG } = useParams() // no subdomínio dos integrantes o endereço não traz o slug
   return (
     <OrganizationProvider slug={orgSlug}>
       <OrgGate />
@@ -119,7 +132,7 @@ function OldFormsRedirect() {
 }
 
 function OrgPreview() {
-  const { orgSlug = '' } = useParams()
+  const { orgSlug = DEFAULT_ORG_SLUG } = useParams()
   return <OrganizationProvider slug={orgSlug}><PreviewGate /></OrganizationProvider>
 }
 
@@ -127,7 +140,7 @@ function OrgPreview() {
 function PreviewGate() {
   const { membership, loading } = useOrganization()
   if (loading) return <Loading />
-  if (!membership) return <Navigate to="/" replace />
+  if (!membership) return AREA === 'members' ? <NoOrganizationPage /> : <Navigate to="/" replace />
   return <FormPreviewPage />
 }
 
@@ -135,7 +148,8 @@ function OrgGate() {
   const { membership, loading } = useOrganization()
   if (loading) return <Loading />
   // Slug inexistente OU organização da qual o usuário não faz parte: mesmo comportamento (sem vazar existência).
-  if (!membership) return <Navigate to="/" replace />
+  // No subdomínio dos integrantes a raiz é esta mesma área: mostra a tela de sem vínculo em vez de voltar para cá sem fim.
+  if (!membership) return AREA === 'members' ? <NoOrganizationPage /> : <Navigate to="/" replace />
   return <AppShell />
 }
 
@@ -143,109 +157,141 @@ function ConfigMissing() {
   return <div className="p-8">Configure <code>VITE_SUPABASE_URL</code> e <code>VITE_SUPABASE_ANON_KEY</code> (veja <code>.env.example</code>).</div>
 }
 
+/** Páginas da loja (vitrine pública, fora do guard de login). */
+const shopChildren = [
+    { index: true, element: <ShopHomePage /> },
+    { path: 'produto/:slug', element: <ProductPage /> },
+    { path: 'carrinho', element: <CartPage /> },
+    { path: 'finalizar', element: <CheckoutPage /> },
+    { path: 'pedido/:code', element: <OrderCodeRedirect /> },
+    { path: 'consultar', element: <OrderLookupPage /> },
+    { path: 'privacidade', element: <PrivacyPage /> },
+]
+
+/** Páginas da área dos integrantes (relativas a /:orgSlug, ou à raiz no subdomínio dos integrantes). */
+const memberChildren = [
+    { index: true, element: <HomePage /> },
+    { path: 'organizacao', element: <HubLayout hub="organizacao" />, children: [{ index: true, element: <HubHome hub="organizacao" /> }] },
+    { path: 'oficina', element: <HubLayout hub="oficina" />, children: [{ index: true, element: <HubHome hub="oficina" /> }] },
+    { path: 'financeiro', element: <HubLayout hub="financeiro" />, children: [{ index: true, element: <FinanceHome /> }] },
+    { path: 'membros', element: <MembersPage /> },
+    { path: 'formularios', element: <FormsPage /> },
+    { path: 'formularios/configuracoes', element: <SectionTemplatesPage /> },
+    { path: 'formularios/configuracoes/listas', element: <FormListsPage /> },
+    { path: 'formularios/configuracoes/envio', element: <SendDefaultsPage /> },
+    { path: 'formularios/configuracoes/modelos/:templateId', element: <TemplateEditorPage /> },
+    { path: 'formularios/:formId', element: <FormEditorPage /> },
+    // Endereços antigos (quando a área se chamava Inscrições) seguem funcionando.
+    { path: 'inscricoes', element: <OldFormsRedirect /> },
+    { path: 'inscricoes/*', element: <OldFormsRedirect /> },
+    { path: 'naipes', element: <NaipesPage /> },
+    { path: 'naipes/organograma', element: <Organogram /> },
+    { path: 'naipes/configuracoes', element: <SectionNamesPage /> },
+    {
+      element: <HubLayout hub="organizacao" />,
+      children: [
+        { path: 'ciclos', element: <CyclesPage /> },
+        { path: 'fornecedores', element: <SuppliersPage /> },
+        { path: 'checklists', element: <Navigate to="../eventos/configuracoes" replace /> },
+        { path: 'funcoes', element: <FunctionsPage /> },
+        { path: 'drive', element: <DriveFoldersPage /> },
+          ],
+    },
+    {
+      element: <HubLayout hub="financeiro" />,
+      children: [
+        { path: 'distribuicao', element: <DistributionPage /> },
+        { path: 'equipe', element: <Navigate to="../distribuicao" replace /> },
+        { path: 'pagamentos', element: <PaymentsPage /> },
+        { path: 'receitas', element: <LedgerPage kind="income" /> },
+        { path: 'despesas', element: <LedgerPage kind="expense" /> },
+        { path: 'valores', element: <ValuesPage /> },
+        { path: 'cobrancas', element: <BillingPage /> },
+        { path: 'mensalidades', element: <Navigate to="../cobrancas" replace relative="path" /> },
+        { path: 'bolsas', element: <ScholarshipsPage /> },
+      ],
+    },
+    {
+      element: <HubLayout hub="oficina" />,
+      children: [
+        { path: 'alunos', element: <AlunosRedirect /> },
+        { path: 'relatorios', element: <ReportsPage /> },
+        { path: 'presenca', element: <AttendanceListPage mode="mine" /> },
+        { path: 'presenca/:activityId', element: <AttendanceRosterPage /> },
+        { path: 'tabela-de-presenca', element: <AttendanceTablePage /> },
+        { path: 'vagas', element: <CapacityPage /> },
+        { path: 'lista-de-espera', element: <WaitlistPage /> },
+      ],
+    },
+    { path: 'auditoria', element: <AuditBackupsPage /> },
+    { path: 'acesso', element: <AccessPage /> },
+    { path: 'repertorio', element: <RepertoirePage /> },
+    { path: 'repertorio/:repertoireId', element: <RepertoireDetailPage /> },
+    { path: 'perfil', element: <ProfilePage /> },
+    { path: 'eventos', element: <EventsPage /> },
+    { path: 'eventos/configuracoes', element: <EventSettingsPage /> },
+    { path: 'gerenciar-loja', element: <ShopAdminPage /> },
+    { path: 'site', element: <SiteSettings /> },
+    { path: 'interface', element: <InterfacePage /> },
+    { path: 'configuracoes', element: <Navigate to="../organizacao" replace /> },
+]
+
+/** Endereço único (localhost, ou sem subdomínios configurados): site, loja e área dos integrantes por caminho. */
+const legacyRoutes = [
+  { path: '/entrar', element: <Navigate to="/?entrar=1" replace /> },
+  // Sem cadastro aberto nem senha: só entrada com Google (links antigos caem no início).
+  { path: '/cadastro', element: <Navigate to="/?entrar=1" replace /> },
+  { path: '/verifique-seu-email', element: <Navigate to="/?entrar=1" replace /> },
+  { path: '/recuperar-senha', element: <Navigate to="/?entrar=1" replace /> },
+  { path: '/redefinir-senha', element: <Navigate to="/?entrar=1" replace /> },
+  { path: '/f/:orgSlug/:formSlug', element: <PublicFormPage /> },
+  { path: '/:orgSlug/fotos', element: <AlbumsPage /> }, // álbuns públicos, fora do guard de login
+  { path: '/:orgSlug/loja', element: <ShopLayout />, children: shopChildren }, // vitrine pública, fora do guard de login
+  { path: '/', element: <RootRedirect /> },
+  { path: '/site', element: <LandingPage /> },
+  {
+    element: <RequireAuth />,
+    children: [
+      { path: '/:orgSlug/previa/:formId', element: <OrgPreview /> },
+      { path: '/:orgSlug', element: <OrgRoute />, children: memberChildren },
+    ],
+  },
+  { path: '*', element: <Navigate to="/" replace /> },
+]
+
+/** Subdomínio do site: página do bloco, fotos e formulários públicos. Loja e área dos integrantes têm o seu (ver core/hosts.ts). */
+const siteRoutes = [
+  { path: '/', element: <LandingPage /> },
+  { path: '/site', element: <LandingPage /> },
+  { path: '/f/:orgSlug/:formSlug', element: <PublicFormPage /> },
+  { path: '/:orgSlug/fotos', element: <AlbumsPage /> },
+  { path: '*', element: <Navigate to="/" replace /> },
+]
+
+/** Subdomínio da loja: a vitrine na raiz. */
+const shopRoutes = [
+  { path: '/', element: <ShopLayout />, children: shopChildren },
+  { path: '*', element: <Navigate to="/" replace /> },
+]
+
+/** Subdomínio dos integrantes: a área na raiz, com login próprio (a sessão vale só neste endereço). */
+const memberRoutes = [
+  { path: '/entrar', element: <MembersLoginPage /> },
+  {
+    element: <RequireAuth />,
+    children: [
+      { path: '/previa/:formId', element: <OrgPreview /> },
+      { path: '/', element: <OrgRoute />, children: memberChildren },
+    ],
+  },
+  { path: '*', element: <Navigate to="/" replace /> },
+]
+
+const areaRoutes = AREA === 'site' ? siteRoutes : AREA === 'shop' ? shopRoutes : AREA === 'members' ? memberRoutes : legacyRoutes
+
 export const router = createBrowserRouter(
   isSupabaseConfigured
-    ? [{ errorElement: <RouteError />, element: <Suspense fallback={<Loading />}><Outlet /></Suspense>, children: [ // erro de qualquer tela: aviso com Recarregar, nunca página em branco
-        { path: '/entrar', element: <Navigate to="/?entrar=1" replace /> },
-        // Sem cadastro aberto nem senha: só entrada com Google (links antigos caem no início).
-        { path: '/cadastro', element: <Navigate to="/?entrar=1" replace /> },
-        { path: '/verifique-seu-email', element: <Navigate to="/?entrar=1" replace /> },
-        { path: '/recuperar-senha', element: <Navigate to="/?entrar=1" replace /> },
-        { path: '/redefinir-senha', element: <Navigate to="/?entrar=1" replace /> },
-        { path: '/f/:orgSlug/:formSlug', element: <PublicFormPage /> },
-        { path: '/:orgSlug/fotos', element: <AlbumsPage /> }, // álbuns públicos, fora do guard de login
-        {
-          path: '/:orgSlug/loja', // vitrine pública, fora do guard de login
-          element: <ShopLayout />,
-          children: [
-            { index: true, element: <ShopHomePage /> },
-            { path: 'produto/:slug', element: <ProductPage /> },
-            { path: 'carrinho', element: <CartPage /> },
-            { path: 'finalizar', element: <CheckoutPage /> },
-            { path: 'pedido/:code', element: <OrderCodeRedirect /> },
-            { path: 'consultar', element: <OrderLookupPage /> },
-            { path: 'privacidade', element: <PrivacyPage /> },
-          ],
-        },
-        { path: '/', element: <RootRedirect /> },
-        { path: '/site', element: <LandingPage /> },
-        {
-          element: <RequireAuth />,
-          children: [
-            { path: '/:orgSlug/previa/:formId', element: <OrgPreview /> },
-            {
-              path: '/:orgSlug',
-              element: <OrgRoute />,
-              children: [
-                { index: true, element: <HomePage /> },
-                { path: 'organizacao', element: <HubLayout hub="organizacao" />, children: [{ index: true, element: <HubHome hub="organizacao" /> }] },
-                { path: 'oficina', element: <HubLayout hub="oficina" />, children: [{ index: true, element: <HubHome hub="oficina" /> }] },
-                { path: 'financeiro', element: <HubLayout hub="financeiro" />, children: [{ index: true, element: <FinanceHome /> }] },
-                { path: 'membros', element: <MembersPage /> },
-                { path: 'formularios', element: <FormsPage /> },
-                { path: 'formularios/configuracoes', element: <SectionTemplatesPage /> },
-                { path: 'formularios/configuracoes/listas', element: <FormListsPage /> },
-                { path: 'formularios/configuracoes/envio', element: <SendDefaultsPage /> },
-                { path: 'formularios/configuracoes/modelos/:templateId', element: <TemplateEditorPage /> },
-                { path: 'formularios/:formId', element: <FormEditorPage /> },
-                // Endereços antigos (quando a área se chamava Inscrições) seguem funcionando.
-                { path: 'inscricoes', element: <OldFormsRedirect /> },
-                { path: 'inscricoes/*', element: <OldFormsRedirect /> },
-                { path: 'naipes', element: <NaipesPage /> },
-                { path: 'naipes/organograma', element: <Organogram /> },
-                { path: 'naipes/configuracoes', element: <SectionNamesPage /> },
-                {
-                  element: <HubLayout hub="organizacao" />,
-                  children: [
-                    { path: 'ciclos', element: <CyclesPage /> },
-                    { path: 'fornecedores', element: <SuppliersPage /> },
-                    { path: 'checklists', element: <Navigate to="../eventos/configuracoes" replace /> },
-                    { path: 'funcoes', element: <FunctionsPage /> },
-                    { path: 'drive', element: <DriveFoldersPage /> },
-                      ],
-                },
-                {
-                  element: <HubLayout hub="financeiro" />,
-                  children: [
-                    { path: 'distribuicao', element: <DistributionPage /> },
-                    { path: 'equipe', element: <Navigate to="../distribuicao" replace /> },
-                    { path: 'pagamentos', element: <PaymentsPage /> },
-                    { path: 'receitas', element: <LedgerPage kind="income" /> },
-                    { path: 'despesas', element: <LedgerPage kind="expense" /> },
-                    { path: 'valores', element: <ValuesPage /> },
-                    { path: 'cobrancas', element: <BillingPage /> },
-                    { path: 'mensalidades', element: <Navigate to="../cobrancas" replace relative="path" /> },
-                    { path: 'bolsas', element: <ScholarshipsPage /> },
-                  ],
-                },
-                {
-                  element: <HubLayout hub="oficina" />,
-                  children: [
-                    { path: 'alunos', element: <AlunosRedirect /> },
-                    { path: 'relatorios', element: <ReportsPage /> },
-                    { path: 'presenca', element: <AttendanceListPage mode="mine" /> },
-                    { path: 'presenca/:activityId', element: <AttendanceRosterPage /> },
-                    { path: 'tabela-de-presenca', element: <AttendanceTablePage /> },
-                    { path: 'vagas', element: <CapacityPage /> },
-                    { path: 'lista-de-espera', element: <WaitlistPage /> },
-                  ],
-                },
-                { path: 'auditoria', element: <AuditBackupsPage /> },
-                { path: 'acesso', element: <AccessPage /> },
-                { path: 'repertorio', element: <RepertoirePage /> },
-                { path: 'repertorio/:repertoireId', element: <RepertoireDetailPage /> },
-                { path: 'perfil', element: <ProfilePage /> },
-                { path: 'eventos', element: <EventsPage /> },
-                { path: 'eventos/configuracoes', element: <EventSettingsPage /> },
-                { path: 'gerenciar-loja', element: <ShopAdminPage /> },
-                { path: 'site', element: <SiteSettings /> },
-                { path: 'interface', element: <InterfacePage /> },
-                { path: 'configuracoes', element: <Navigate to="../organizacao" replace /> },
-              ],
-            },
-          ],
-        },
-        { path: '*', element: <Navigate to="/" replace /> },
-      ] }]
+    // erro de qualquer tela: aviso com Recarregar, nunca página em branco
+    ? [{ errorElement: <RouteError />, element: <Suspense fallback={<Loading />}><Outlet /></Suspense>, children: areaRoutes }]
     : [{ path: '*', element: <ConfigMissing /> }],
 )

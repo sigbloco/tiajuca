@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useOrgId } from '@/core/organization'
 import { supabase } from '@/core/supabase'
 import type { FieldCondition, FieldOption, FieldType, FieldValidation } from './types'
+import { siteUrl } from '@/core/hosts'
 
 export type FormStatus = 'draft' | 'published' | 'closed' | 'archived'
 export const FORM_STATUS_LABEL: Record<FormStatus, string> = { draft: 'Rascunho', published: 'Publicado', closed: 'Encerrado', archived: 'Arquivado' }
@@ -39,7 +40,8 @@ export const SUB_STATUS_CLASS = {
   pending: 'bg-warning/15 text-warning', approved: 'bg-success/15 text-success', rejected: 'bg-destructive/15 text-destructive', archived: 'bg-muted text-muted-foreground',
 } as const
 
-export const publicUrl = (orgSlug: string, formSlug: string) => `${window.location.origin}/f/${orgSlug}/${formSlug}`
+/** Endereço público do formulário (no site), para copiar e divulgar. */
+export const publicUrl = (orgSlug: string, formSlug: string) => siteUrl(`/f/${orgSlug}/${formSlug}`, true)
 export const slugify = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 50) || 'formulario'
 export const keyify = (s: string) => {
   const k = s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 36)
