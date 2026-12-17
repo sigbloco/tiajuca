@@ -9,6 +9,8 @@ import { MembersLoginPage, NoOrganizationPage } from '@/modules/auth/pages'
 import { LandingPage } from '@/modules/site/LandingPage'
 import { RouteError } from './RouteError'
 
+const SitePrivacyPage = lazy(() => import('@/modules/site/SitePrivacyPage').then((m) => ({ default: m.SitePrivacyPage })))
+
 const HomePage = lazy(() => import('@/modules/dashboard/HomePage').then((m) => ({ default: m.HomePage })))
 const CapacityPage = lazy(() => import('@/modules/capacity/CapacityPage').then((m) => ({ default: m.CapacityPage })))
 const WaitlistPage = lazy(() => import('@/modules/cycles/WaitlistPage').then((m) => ({ default: m.WaitlistPage })))
@@ -249,6 +251,7 @@ const legacyRoutes = [
   { path: '/:orgSlug/loja', element: <ShopLayout />, children: shopChildren }, // vitrine pública, fora do guard de login
   { path: '/', element: <RootRedirect /> },
   { path: '/site', element: <LandingPage /> },
+  { path: '/privacidade', element: <SitePrivacyPage /> },
   {
     element: <RequireAuth />,
     children: [
@@ -263,6 +266,7 @@ const legacyRoutes = [
 const siteRoutes = [
   { path: '/', element: <LandingPage /> },
   { path: '/site', element: <LandingPage /> },
+  { path: '/privacidade', element: <SitePrivacyPage /> },
   { path: '/f/:orgSlug/:formSlug', element: <PublicFormPage /> },
   { path: '/:orgSlug/fotos', element: <AlbumsPage /> },
   { path: '*', element: <Navigate to="/" replace /> },

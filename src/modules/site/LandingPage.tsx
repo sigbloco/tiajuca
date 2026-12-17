@@ -6,7 +6,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { LoginPopup } from '@/modules/auth/LoginPopup'
 import { useMemberships } from '@/core/organization'
 import { Skeleton } from '@/components/ui/primitives'
-import { currentArea, membersUrl, photosUrl, shopUrl } from '@/core/hosts'
+import { currentArea, membersUrl, photosUrl, shopUrl, siteUrl } from '@/core/hosts'
 import { DEFAULT_ORG_SLUG, supabase } from '@/core/supabase'
 import type { OrgTheme } from '@/core/theme'
 import { areaOverrides, mix, resolveColors } from '@/core/themeModel'
@@ -169,7 +169,7 @@ export function LandingPage() {
           </section>
         )}
 
-        <footer className="pt-4 text-center text-xs text-muted-foreground">{org.name}</footer>
+        <footer className="space-y-1 pt-4 text-center text-xs text-muted-foreground"><p>{org.name}</p><p><Link to={siteUrl('/privacidade')} className="hover:underline">Política de privacidade</Link></p></footer>
       </div>
       <LoginPopup open={loginOpen} onOpenChange={closeLogin} returnTo={params.get('voltar') ? safeBack(params.get('voltar')) : `/${slug}`} onSignedIn={() => { const b = params.get('voltar'); if (b) navigate(safeBack(b), { replace: true }) }} />
     </main>
