@@ -1,6 +1,7 @@
 import { ButtonRow } from '@/components/shared/ButtonRow'
 import { confirmBox } from '@/components/shared/DialogHost'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { PageLink } from '@/components/shared/PageLink'
 import { FitLabel } from '@/components/shared/FitLabel'
 import { Ban, Copy, ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Eye, EyeOff, ImagePlus, Plus, Save, Trash2 } from 'lucide-react'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
@@ -13,8 +14,9 @@ import { Button, Input, Label, Select, SheetContent } from '@/components/ui/prim
 import { friendlyError } from '@/core/errors'
 import { formatCurrency, plural } from '@/core/format'
 import { useOrgId } from '@/core/organization'
+import { usePermission } from '@/core/permissions'
 import { fromCents, memberPriceCents, toCents, validateProductDraft, type ProductKind } from '../catalog'
-import { IMAGE_MIME, MAX_IMAGE_BYTES, createProduct, duplicateProduct, deleteProductImage, imageUrl, reorderProductImages, productHasOrders, saveProductPickups, setProductActive, setProductHidden, updateProduct, uploadProductImage, type PickupPoint, type ShopProduct, type StockItem } from './service'
+import { IMAGE_MIME, MAX_IMAGE_BYTES, createProduct, duplicateProduct, deleteProductImage, getSiteProductId, imageUrl, reorderProductImages, productHasOrders, saveProductPickups, setProductActive, setProductHidden, setSiteProduct, updateProduct, uploadProductImage, type PickupPoint, type ShopProduct, type StockItem } from './service'
 
 interface Use { stock_item_id: string; quantity: string }
 interface VariantRow { id?: string; label: string; uses: Use[]; reserved: number; is_active: boolean }
@@ -98,6 +100,20 @@ export function ProductSheet({ product, paidUnits = 0, kit = false, others = [],
     showRemaining: product?.show_remaining ?? true, showRemainingWhen: product?.show_remaining_when ? String(product.show_remaining_when) : '', suggested: product?.suggested_ids ?? ([] as string[]),
     is_active: product?.is_active ?? true, is_featured: product?.is_featured ?? false,
   })
+  // "Produto no botão" do site: o mesmo campo de Site → Menu. `siteTouched` só existe depois que a pessoa mexe na caixa (sem mexer, salvar não toca no site).
+  const canSite = usePermission('settings.manage')
+  const siteProduct = useQuery({ queryKey: ['site-shop-product', orgId], queryFn: () => getSiteProductId(orgId), enabled: canSite, staleTime: 0 })
+  const [siteTouched, setSiteTouched] = useState<boolean | null>(null)
+  const onSite = siteTouched ?? (!!product && siteProduct.data === product.id)
+  const siteOther = siteProduct.data && siteProduct.data !== product?.id ? others.find((p) => p.id === siteProduct.data) : undefined
+  const saveSite = async (id: string) => {
+    if (siteTouched === null) return
+    try { await setSiteProduct(orgId, id, siteTouched) } catch (e) { toast.error(`O produto foi salvo, mas o botão do site não mudou. ${friendlyError(e)}`) }
+    // Remove (não só invalida): a página Site salva sozinha e, com a cópia antiga em memória, gravaria o produto anterior de volta.
+    qc.removeQueries({ queryKey: ['site-settings', orgId] })
+    qc.invalidateQueries({ queryKey: ['site-shop-product', orgId] })
+    qc.invalidateQueries({ queryKey: ['public-site'] })
+  }
   const isKit = product ? product.is_kit : kit
   const [pickups, setPickups] = useState<string[]>(product?.shop_product_pickups?.map((x) => x.pickup_point_id) ?? [])
   const [photos, setPhotos] = useState(product?.kit_component_photos ?? true)
@@ -128,7 +144,7 @@ export function ProductSheet({ product, paidUnits = 0, kit = false, others = [],
     for (const [i, file] of pending.entries()) { try { await uploadProductImage(orgId, id, file, i) } catch { failed++ } }
     if (failed) toast.error(`${plural(failed, 'foto não pôde ser enviada', 'fotos não puderam ser enviadas')}. Adicione de novo na edição.`)
   }
-  const refresh = () => qc.invalidateQueries({ queryKey: ['shop', orgId, 'products'] })
+  const refresh = () => { qc.invalidateQueries({ queryKey: ['shop', orgId, 'products'] }); qc.invalidateQueries({ queryKey: ['site-shop-products', orgId] }) }
   const isStock = f.kind === 'stock'
   const discount = Number(f.discount.replace(',', '.'))
 
@@ -157,10 +173,11 @@ export function ProductSheet({ product, paidUnits = 0, kit = false, others = [],
         ...(isKit ? { is_kit: true, kit_component_photos: photos } : {}),
       }
       const rows = variants.map((v) => ({ id: v.id, label: v.label, is_active: v.is_active, items: v.uses.filter((u) => u.stock_item_id).map((u) => ({ stock_item_id: u.stock_item_id, quantity: Number(u.quantity) })) }))
-      if (product) { await updateProduct(orgId, product.id, input, f.kind, rows, removed, product.kind); await saveProductPickups(orgId, product.id, pickups); return product.id }
+      if (product) { await updateProduct(orgId, product.id, input, f.kind, rows, removed, product.kind); await saveProductPickups(orgId, product.id, pickups); await saveSite(product.id); return product.id }
       const created = await createProduct(orgId, { ...input, kind: f.kind }, rows)
       await saveProductPickups(orgId, created, pickups)
       await sendPending(created)
+      await saveSite(created)
       return created
     },
     onSuccess: (id) => {
@@ -285,6 +302,17 @@ export function ProductSheet({ product, paidUnits = 0, kit = false, others = [],
           <input type="checkbox" className="h-4 w-4" checked={f.is_featured} onChange={(e) => setF({ ...f, is_featured: e.target.checked })} />
           Produto em destaque (aparece na seção do alto da loja)
         </label>
+        {canSite && (
+          <div className="space-y-1">
+            <label className="flex items-center gap-2 text-sm font-medium">
+              <input type="checkbox" className="h-4 w-4 shrink-0" checked={onSite} disabled={!siteProduct.isSuccess} onChange={(e) => setSiteTouched(e.target.checked)} />
+              Produto no botão (aparece na página inicial do site, acima do botão da loja)
+            </label>
+            <p className="text-xs text-muted-foreground">É a mesma escolha de <PageLink to="site">Site → Menu</PageLink>: mudar em um lugar muda no outro. O site mostra um produto só.</p>
+            {onSite && siteOther && <p className="text-xs font-semibold">Ao salvar, entra no lugar de “{siteOther.name}”.</p>}
+            {onSite && product && (product.is_hidden || !product.is_active) && <p className="text-xs font-semibold text-destructive">{product.is_active ? 'Este produto está oculto na loja' : 'Este produto está na lixeira'} e não aparece no site enquanto estiver assim.</p>}
+          </div>
+        )}
         {!isStock && (
           <div className="space-y-1.5"><Label htmlFor="pr-lead" required>Prazo de produção</Label>
             <Input id="pr-lead" placeholder="Ex.: 10-15 dias úteis" value={f.leadTime} onChange={(e) => setF({ ...f, leadTime: e.target.value })} /></div>
