@@ -206,6 +206,21 @@ export async function setProductHidden(id: string, is_hidden: boolean) {
   if (error) throw error
 }
 
+/** Produto ligado ao botão da loja na página inicial do site (o mesmo campo de Site → Menu → "Produto no botão"). */
+export async function getSiteProductId(orgId: string): Promise<string | null> {
+  const { data, error } = await supabase.from('site_settings').select('shop_product_id').eq('organization_id', orgId).maybeSingle()
+  if (error) throw error
+  return (data as { shop_product_id: string | null } | null)?.shop_product_id ?? null
+}
+
+/** Marca (no lugar do anterior, o site aceita um só) ou desmarca o produto do botão. Desmarcar só vale se ele ainda for o escolhido. */
+export async function setSiteProduct(orgId: string, productId: string, on: boolean) {
+  const { error } = on
+    ? await supabase.from('site_settings').upsert({ organization_id: orgId, shop_product_id: productId }, { onConflict: 'organization_id' })
+    : await supabase.from('site_settings').update({ shop_product_id: null }).eq('organization_id', orgId).eq('shop_product_id', productId)
+  if (error) throw error
+}
+
 export async function setProductActive(id: string, is_active: boolean) {
   const { error } = await supabase.from('shop_products').update({ is_active }).eq('id', id)
   if (error) throw error

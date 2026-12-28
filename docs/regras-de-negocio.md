@@ -195,7 +195,7 @@ Ver a seção 6 do `REVISAO.md` (papel × ação, com onde cada regra é imposta
 - Descrição e até 20 links de redes (WhatsApp, e-mail, telefone, Instagram, TikTok, sites), com ocultar por link.
 - **Menu** com Inscrições, Loja, Fotos, Release e Entrar: ordem, rótulo e visibilidade configuráveis; marcação "em construção" (o botão Entrar ignora); "chacoalhar" um botão para chamar atenção.
   - Inscrições: um botão por formulário aberto; sem formulário aberto, botão cinza desativado.
-  - Loja: cartão do produto em destaque no site (se ativo, não oculto e loja não em construção).
+  - Loja: cartão do produto em destaque no site (se ativo, não oculto e loja não em construção). Um produto só; escolhe-se em Site → Menu ("Produto no botão") ou na caixa de mesmo nome ao editar o produto (mesmo campo, `site_settings.shop_product_id`; a caixa exige `settings.manage`).
   - Release: só com URL `https://`.
 - Vídeos do YouTube (`youtube-nocookie`), 3 por vez.
 - **Álbuns** (Google Fotos), filtrados por ano, 6 por vez; álbum sem data não aparece ao público. A capa é copiada pela edge `album-preview`.

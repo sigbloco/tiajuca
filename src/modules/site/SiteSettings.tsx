@@ -55,6 +55,8 @@ export function SiteSettings() {
   const products = useQuery({ queryKey: ['site-shop-products', orgId], queryFn: () => listProducts(orgId) })
   const pickable = (products.data ?? []).filter((p) => p.is_active && !p.is_hidden)
   const [f, setF] = useState<SiteRow>(EMPTY)
+  // Escolhido, mas oculto ou na lixeira: continua na lista e avisa (antes o campo mostrava "Nenhum").
+  const offSale = (products.data ?? []).find((p) => p.id === f.shop_product_id && (!p.is_active || p.is_hidden))
   // Carrega uma vez; depois o que está na tela é a verdade (salvamento automático não pode apagar o que a pessoa está digitando).
   const loaded = useRef(false)
   useEffect(() => { if (!isLoading && !loaded.current) { loaded.current = true; setF({ ...EMPTY, ...(data ?? {}), links: data?.links ?? [], videos: data?.videos ?? [] }) } }, [data, isLoading])
@@ -76,7 +78,7 @@ export function SiteSettings() {
   }
   // Linhas vazias (recém-adicionadas) não contam nem vão para o banco.
   const dirty = JSON.stringify(payload(f)) !== JSON.stringify(payload(saved))
-  const refresh = () => { qc.invalidateQueries({ queryKey: ['site-settings', orgId] }); qc.invalidateQueries({ queryKey: ['public-site'] }) }
+  const refresh = () => { qc.invalidateQueries({ queryKey: ['site-settings', orgId] }); qc.invalidateQueries({ queryKey: ['site-shop-product', orgId] }); qc.invalidateQueries({ queryKey: ['public-site'] }) }
   const save = useMutation({
     mutationFn: () => write(f),
     onSuccess: refresh,
@@ -274,9 +276,11 @@ export function SiteSettings() {
                       <Label htmlFor="st-shop-product">Produto no botão</Label>
                       <Select id="st-shop-product" value={f.shop_product_id ?? ''} onChange={(e) => setF({ ...f, shop_product_id: e.target.value || null })}>
                         <option value="">Nenhum</option>
+                        {offSale && <option value={offSale.id}>{offSale.name} ({offSale.is_active ? 'oculto' : 'na lixeira'})</option>}
                         {pickable.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
                       </Select>
-                      <p className="text-xs text-muted-foreground">Mostra a miniatura e o título do produto acima do botão da loja; ao clicar, abre a página dele.</p>
+                      {offSale && <p className="text-xs font-semibold text-destructive">Este produto está {offSale.is_active ? 'oculto na loja' : 'na lixeira'} e não aparece no site. Escolha outro ou volte a exibi-lo em <PageLink to="gerenciar-loja">Loja</PageLink>.</p>}
+                      <p className="text-xs text-muted-foreground">Mostra a miniatura e o título do produto acima do botão da loja; ao clicar, abre a página dele. Também dá para marcar ao editar o produto, em <PageLink to="gerenciar-loja">Loja</PageLink>.</p>
                     </div>
                   )}
                   {key !== 'login' && <label className="flex items-center gap-2 text-sm"><input type="checkbox" className="h-4 w-4" checked={(f.menu_construction ?? []).includes(key)} onChange={(e) => setF({ ...f, menu_construction: e.target.checked ? [...(f.menu_construction ?? []), key] : (f.menu_construction ?? []).filter((k) => k !== key) })} /> Em construção</label>}
