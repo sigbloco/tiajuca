@@ -1,12 +1,12 @@
 import { LogoWithRays } from './Rays'
 import { useQuery } from '@tanstack/react-query'
 import { ClipboardList, Images, LogIn, Newspaper, ShoppingBag } from 'lucide-react'
-import { Fragment, useEffect, useState } from 'react'
+import { Fragment, useEffect, useState, type MouseEvent } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { LoginPopup } from '@/modules/auth/LoginPopup'
 import { useMemberships } from '@/core/organization'
 import { LoadingPage } from '@/components/shared/LoadingScreen'
-import { currentArea, hasMembersHint, membersUrl, photosUrl, shopUrl, siteUrl } from '@/core/hosts'
+import { currentArea, hasMembersHint, isExternal, membersUrl, photosUrl, shopUrl, siteUrl } from '@/core/hosts'
 import { DEFAULT_ORG_SLUG, supabase } from '@/core/supabase'
 import type { OrgTheme } from '@/core/theme'
 import { areaOverrides, mix, resolveColors } from '@/core/themeModel'
@@ -45,6 +45,8 @@ function Under({ on, to, href, className, children }: { on: boolean; to?: string
   if (to) return <Link to={to} className={className}>{children}</Link>
   return <a href={href} target="_blank" rel="noreferrer noopener" className={className}>{children}</a>
 }
+/** Duração do fade do site para a tela de carregando, ao ir para a área dos integrantes. */
+const LEAVE_MS = 400
 const pill = 'flex min-h-12 w-full items-center justify-center gap-2 rounded-full px-5 py-3 text-center font-display text-lg font-bold shadow-card transition hover:-translate-y-0.5 hover:shadow-lg'
 
 /** Página inicial pública do bloco, no estilo "link na bio": foto, descrição, redes, menu e vídeos. Tudo vem do banco. */
@@ -57,6 +59,24 @@ export function LandingPage() {
   const [loginOpen, setLoginOpen] = useState(params.has('entrar'))
   const closeLogin = (o: boolean) => { setLoginOpen(o); if (!o && params.has('entrar')) { params.delete('entrar'); params.delete('voltar'); setParams(params, { replace: true }) } }
   const { data: mine } = useMemberships()
+  // Indo para a área dos integrantes: a tela de carregando entra em fade por cima do site (a logo é a mesma, no mesmo lugar) e só então a página troca.
+  const [leavingTo, setLeavingTo] = useState<string | null>(null)
+  useEffect(() => {
+    if (!leavingTo) return
+    const t = setTimeout(() => { if (isExternal(leavingTo)) window.location.assign(leavingTo); else navigate(leavingTo) }, LEAVE_MS)
+    return () => clearTimeout(t)
+  }, [leavingTo])
+  // Voltar do navegador pode devolver o site como estava ao sair: tira a tela de carregando.
+  useEffect(() => {
+    const back = (e: PageTransitionEvent) => { if (e.persisted) setLeavingTo(null) }
+    window.addEventListener('pageshow', back)
+    return () => window.removeEventListener('pageshow', back)
+  }, [])
+  const leave = (e: MouseEvent, to: string) => {
+    if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return // abrir em outra aba segue normal
+    e.preventDefault()
+    setLeavingTo(to)
+  }
   // Com subdomínios, o login vale em todos (cookie do domínio comum): logado como integrante (ou com o aviso de login deste aparelho)
   // o botão leva direto para a área; sem isso, abre a janela, e o Google devolve a pessoa já logada na área (na página pedida, se veio de lá).
   const split = currentArea() !== 'legacy'
@@ -90,8 +110,10 @@ export function LandingPage() {
 
   const full = !!site.show_rays && !!site.rays_full
   return (
-    <main className={`relative min-h-screen bg-background pb-16 text-foreground ${full ? "overflow-x-clip" : ""}`}>
-      <header className={`relative px-4 pb-20 pt-10 text-center ${full ? "" : "overflow-hidden"} ${full ? "" : heroColor ? "" : "bg-primary text-primary-foreground"}`} style={heroColor ? { backgroundColor: full ? undefined : heroColor, color: areaOverrides(org.theme, 'site').headerText ?? textOn(heroColor) } : undefined}>
+    <main className={`relative min-h-screen bg-background pb-16 text-foreground ${full ? "overflow-clip" : ""}`}>
+      {leavingTo && <div className="fixed inset-0 z-[60] overflow-hidden animate-in fade-in-0 fill-mode-both" style={{ animationDuration: `${LEAVE_MS}ms` }}><LoadingPage overlay /></div>}
+      {/* Topo fixo: a página rola por cima dele. */}
+      <header className={`sticky top-0 px-4 pb-20 pt-10 text-center ${full ? "" : "overflow-hidden"} ${full ? "" : heroColor ? "" : "bg-primary text-primary-foreground"}`} style={heroColor ? { backgroundColor: full ? undefined : heroColor, color: areaOverrides(org.theme, 'site').headerText ?? textOn(heroColor) } : undefined}>
         <LogoWithRays rays={{ on: site.show_rays, count: site.rays_count, opacity: site.rays_opacity, rotation: site.rays_rotation, color: site.rays_color || (full ? heroColor : null), animate: site.rays_animate, speed: site.rays_speed, outline: site.rays_outline, outlineColor: site.rays_outline_color }} backing={heroColor ?? 'rgb(var(--primary))'} name={org.name} logoPath={photo} />
         <h1 className={site.hide_headline || site.show_rays ? 'sr-only' : 'relative mt-4 font-display text-3xl font-extrabold'}>{site.headline || org.name}</h1>
       </header>
@@ -148,7 +170,7 @@ export function LandingPage() {
                 <Under on={under('release')} href={site.release_url} className={`${pill} bg-card text-foreground ${site.shake_button === 'release' ? 'animate-attention trim-ring' : ''}`}><Newspaper className="h-5 w-5" /> {site.release_label || 'Release'}{under('release') && chip}</Under>
               )}
               {k === 'login' && site.show_login !== false && (goStraight
-                ? <Link to={membersUrl(mine?.[0]?.slug ?? slug)} className={`${pill} bg-card text-foreground ${site.shake_button === 'login' ? 'animate-attention trim-ring' : ''}`}><LogIn className="h-5 w-5" /> {site.login_label || 'Área dos integrantes'}</Link>
+                ? <Link to={membersUrl(mine?.[0]?.slug ?? slug)} onClick={(e) => leave(e, membersUrl(mine?.[0]?.slug ?? slug))} className={`${pill} bg-card text-foreground ${site.shake_button === 'login' ? 'animate-attention trim-ring' : ''}`}><LogIn className="h-5 w-5" /> {site.login_label || 'Área dos integrantes'}</Link>
                 : <button type="button" onClick={() => setLoginOpen(true)} className={`${pill} bg-card text-foreground ${site.shake_button === 'login' ? 'animate-attention trim-ring' : ''}`}><LogIn className="h-5 w-5" /> {site.login_label || 'Área dos integrantes'}</button>)}
             </Fragment>
           ))}
