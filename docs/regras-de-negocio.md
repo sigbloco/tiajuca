@@ -191,7 +191,8 @@ Ver a seção 6 do `REVISAO.md` (papel × ação, com onde cada regra é imposta
 ## 4. Site institucional (público)
 
 - Uma linha `site_settings` por organização; o público lê só pela RPC `get_public_site` (devolve a linha inteira menos `organization_id`/`updated_at`, ⚠ SITE-02).
-- Cabeçalho com foto (ou o logo), título opcional, **raios** configuráveis (quantidade, opacidade, rotação, cor, animação/velocidade, contorno, tela cheia).
+- Cabeçalho com foto (ou o logo), título opcional, **raios** configuráveis (quantidade, opacidade, rotação, cor, animação/velocidade, contorno, tela cheia). O cabeçalho fica fixo e a página rola por cima dele.
+- A tela de carregando mostra a logo no mesmo lugar e tamanho do cabeçalho do site; ao entrar na área dos integrantes pelo botão, o resto do site some em fade e a logo não se move.
 - Descrição e até 20 links de redes (WhatsApp, e-mail, telefone, Instagram, TikTok, sites), com ocultar por link.
 - **Menu** com Inscrições, Loja, Fotos, Release e Entrar: ordem, rótulo e visibilidade configuráveis; marcação "em construção" (o botão Entrar ignora); "chacoalhar" um botão para chamar atenção.
   - Inscrições: um botão por formulário aberto; sem formulário aberto, botão cinza desativado.
