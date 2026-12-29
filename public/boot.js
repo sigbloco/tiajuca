@@ -3,11 +3,15 @@
 // (src/core/loadingStage.ts), sem recriar nada entre uma etapa e outra. O site grava a configuração dos raios num cookie do domínio
 // comum, para os outros subdomínios desenharem o mesmo fundo.
 // Arquivo próprio (e não inline no index.html) por causa da política de segurança (CSP).
+// A logo tem de estar pronta (baixada e decodificada) antes de o fundo aparecer e antes de ele dar lugar à página; READY_MAX_MS é o limite
+// da espera, para uma rede ruim não prender o site.
 // DEFAULTS são valores da instância (primeira visita): trocar junto com src/core/brand.ts.
 (function () {
-  var DEFAULTS = { bg: '#E2301D', color: '#FFED00', backing: '#E2301D', outline: null, on: true, count: 8, opacity: 100, rotation: 0, animate: true, speed: 3, logo: '/brand/tiajuca.svg' }
+  var DEFAULTS = { bg: '#E2301D', color: '#FFED00', backing: '#E2301D', outline: null, on: true, count: 8, opacity: 100, rotation: 0, animate: true, speed: 3, logo: (window.sigblocoLogo || {}).src || '/brand/tiajuca.svg' }
   var HEX = /^#[0-9a-f]{6}$/i
   var FADE_MS = 400
+  var READY_MAX_MS = 3000
+  var inline = window.sigblocoLogo || {} // logo embutida (public/brand/logo.js)
 
   function config() {
     var c = {}, k
@@ -26,6 +30,7 @@
         if (/^(https:\/\/|\/)/.test(s.logo || '')) c.logo = s.logo
       }
     } catch (e) { /* cookie inválido: usa a reserva */ }
+    if (c.logo === inline.src) { c.logo = inline.data; return c }
     try {
       var saved = JSON.parse(localStorage.getItem('sigbloco:brand-logo') || 'null')
       if (saved && saved.src === c.logo && saved.data) c.logo = saved.data
@@ -49,7 +54,7 @@
     for (var i = 0; i < n; i++) { g.beginPath(); g.moveTo(0, 0); g.arc(0, 0, px / 2, start + i * step, start + (i + 0.5) * step); g.fill() }
   }
 
-  var el = null, timer = 0, repaint = null
+  var el = null, timer = 0, repaint = null, ready = Promise.resolve(), isReady = true, wanted = false
 
   function build(fade) {
     var c = config()
@@ -58,7 +63,7 @@
     el.setAttribute('aria-hidden', 'true')
     el.style.cssText = 'position:fixed;inset:0;z-index:60;overflow:hidden;transition:opacity ' + FADE_MS + 'ms ease;opacity:' + (fade ? 0 : 1) + ';background:' + c.bg
     var box = document.createElement('div')
-    box.style.cssText = 'position:relative;width:9rem;height:9rem;margin:2.5rem auto 0'
+    box.style.cssText = 'visibility:hidden;position:relative;width:9rem;height:9rem;margin:2.5rem auto 0'
     if (c.on) {
       var canvas = document.createElement('canvas')
       canvas.style.cssText = 'position:absolute;left:50%;top:50%;max-width:none;will-change:transform;opacity:' + c.opacity / 100
@@ -76,6 +81,12 @@
     box.appendChild(img)
     el.appendChild(box)
     document.body.appendChild(el)
+    // Raios e logo aparecem juntos, com a logo já decodificada: nunca um círculo vazio.
+    isReady = false
+    ready = Promise.race([
+      img.decode ? img.decode().catch(function () { /* logo indisponível: segue sem ela */ }) : Promise.resolve(),
+      new Promise(function (r) { setTimeout(r, READY_MAX_MS) }),
+    ]).then(function () { isReady = true; box.style.visibility = '' })
     if (c.on) {
       repaint()
       if (c.animate && canvas.animate && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
@@ -87,21 +98,29 @@
   }
 
   window.sigblocoStage = {
-    FADE_MS: FADE_MS,
+    /** O fundo está na tela? */
+    isUp: function () { return !!el },
+    /** Resolve quando o fundo terminou de entrar em fade, com a logo pronta. */
+    entered: function () { return ready.then(function () { return new Promise(function (r) { setTimeout(r, FADE_MS) }) }) },
     /** Mostra o fundo; com `fade`, ele entra por cima do que está na tela. */
     show: function (fade) {
       clearTimeout(timer)
+      wanted = true
       if (!el) {
         build(fade)
         void getComputedStyle(el).opacity // fixa o ponto de partida do fade
       }
       el.style.pointerEvents = ''
-      el.style.opacity = '1'
+      // Por cima do site, só começa a entrar com a logo pronta (senão ela sumiria por um instante).
+      if (isReady || !fade) el.style.opacity = '1'
+      else ready.then(function () { if (el && wanted) el.style.opacity = '1' })
     },
     /** Esconde o fundo em fade (ou na hora, com `now`). */
     hide: function (now) {
       if (!el) return
       clearTimeout(timer)
+      wanted = false
+      if (!isReady && !now) { ready.then(function () { if (!wanted) window.sigblocoStage.hide() }); return }
       var done = function () {
         if (repaint) window.removeEventListener('resize', repaint)
         el.remove(); el = null; repaint = null

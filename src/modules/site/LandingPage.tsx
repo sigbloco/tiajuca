@@ -1,13 +1,13 @@
 import { LogoWithRays } from './Rays'
 import { useQuery } from '@tanstack/react-query'
 import { ClipboardList, Images, LogIn, Newspaper, ShoppingBag } from 'lucide-react'
-import { Fragment, useEffect, useState, type MouseEvent } from 'react'
+import { Fragment, useEffect, useLayoutEffect, useRef, useState, type MouseEvent } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { LoginPopup } from '@/modules/auth/LoginPopup'
 import { useMemberships } from '@/core/organization'
 import { LoadingPage } from '@/components/shared/LoadingScreen'
 import { currentArea, hasMembersHint, isExternal, membersUrl, photosUrl, shopUrl, siteUrl } from '@/core/hosts'
-import { dropStage, saveStageConfig, type StageConfig } from '@/core/loadingStage'
+import { dropStage, holdStageForImage, saveStageConfig, stageEntered, type StageConfig } from '@/core/loadingStage'
 import { DEFAULT_ORG_SLUG, supabase } from '@/core/supabase'
 import type { OrgTheme } from '@/core/theme'
 import { areaOverrides, mix, resolveColors } from '@/core/themeModel'
@@ -46,8 +46,6 @@ function Under({ on, to, href, className, children }: { on: boolean; to?: string
   if (to) return <Link to={to} className={className}>{children}</Link>
   return <a href={href} target="_blank" rel="noreferrer noopener" className={className}>{children}</a>
 }
-/** Duração do fade do site para a tela de carregando, ao ir para a área dos integrantes (a mesma de FADE_MS em public/boot.js). */
-const LEAVE_MS = 400
 /** O cabeçalho do site, com as cores já resolvidas, para o fundo de carregando. */
 function stageConfigOf({ org, site }: PublicSite): StageConfig {
   const colors = resolveColors(org.theme, 'site')
@@ -77,8 +75,9 @@ export function LandingPage() {
   const [leavingTo, setLeavingTo] = useState<string | null>(null)
   useEffect(() => {
     if (!leavingTo) return
-    const t = setTimeout(() => { if (isExternal(leavingTo)) window.location.assign(leavingTo); else navigate(leavingTo) }, LEAVE_MS)
-    return () => clearTimeout(t)
+    let live = true
+    void stageEntered().then(() => { if (!live) return; if (isExternal(leavingTo)) window.location.assign(leavingTo); else navigate(leavingTo) })
+    return () => { live = false }
   }, [leavingTo])
   // Voltar do navegador pode devolver o site como estava ao sair: tira a tela de carregando.
   useEffect(() => {
@@ -100,6 +99,10 @@ export function LandingPage() {
     if (!data) return
     applyBrandToDocument({ name: data.org.name, logo_path: data.org.logo_path })
   }, [data])
+
+  // O site só aparece com a logo do cabeçalho pronta para desenhar.
+  const headerRef = useRef<HTMLElement>(null)
+  useLayoutEffect(() => holdStageForImage(headerRef.current?.querySelector('img')), [!!data])
 
   // O carregando (de todos os subdomínios) repete este cabeçalho: mesmos raios, cores e logo.
   useEffect(() => { if (data) saveStageConfig(stageConfigOf(data)) }, [data])
@@ -130,7 +133,7 @@ export function LandingPage() {
     <main className={`relative min-h-screen bg-background pb-16 text-foreground ${full ? "overflow-clip" : ""}`}>
       {leavingTo && <LoadingPage overlay />}
       {/* Topo fixo: a página rola por cima dele. */}
-      <header className={`sticky top-0 px-4 pb-20 pt-10 text-center ${full ? "" : "overflow-hidden"} ${full ? "" : heroColor ? "" : "bg-primary text-primary-foreground"}`} style={heroColor ? { backgroundColor: full ? undefined : heroColor, color: areaOverrides(org.theme, 'site').headerText ?? textOn(heroColor) } : undefined}>
+      <header ref={headerRef} className={`sticky top-0 px-4 pb-20 pt-10 text-center ${full ? "" : "overflow-hidden"} ${full ? "" : heroColor ? "" : "bg-primary text-primary-foreground"}`} style={heroColor ? { backgroundColor: full ? undefined : heroColor, color: areaOverrides(org.theme, 'site').headerText ?? textOn(heroColor) } : undefined}>
         <LogoWithRays rays={{ on: site.show_rays, count: site.rays_count, opacity: site.rays_opacity, rotation: site.rays_rotation, color: site.rays_color || (full ? heroColor : null), animate: site.rays_animate, speed: site.rays_speed, outline: site.rays_outline, outlineColor: site.rays_outline_color }} backing={heroColor ?? 'rgb(var(--primary))'} name={org.name} logoPath={photo} wholePage={full} />
         <h1 className={site.hide_headline || site.show_rays ? 'sr-only' : 'relative mt-4 font-display text-3xl font-extrabold'}>{site.headline || org.name}</h1>
       </header>
