@@ -1,7 +1,7 @@
 import { authCookieDomain } from './hosts'
 
 /** Fundo de carregando (logo e raios) desenhado por `public/boot.js`, fora do React: é um só, do antes de o app abrir até a página aparecer. */
-interface LoadingStage { FADE_MS: number; show: (fade?: boolean) => void; hide: (now?: boolean) => void }
+interface LoadingStage { isUp: () => boolean; entered: () => Promise<void>; show: (fade?: boolean) => void; hide: (now?: boolean) => void }
 declare global { interface Window { sigblocoStage?: LoadingStage } }
 
 let holders = 0
@@ -19,6 +19,23 @@ export function holdStage(fade = false): () => void {
   window.sigblocoStage?.show(fade)
   return () => { holders--; release() }
 }
+
+/** Limite da espera por uma imagem da página (rede ruim não pode prender o site). */
+const IMAGE_MAX_MS = 3000
+
+/** Com o fundo ainda à vista, segura-o até a imagem da página estar pronta para desenhar: a página só aparece com ela no lugar. */
+export function holdStageForImage(img: HTMLImageElement | null | undefined): (() => void) | undefined {
+  if (!img || !window.sigblocoStage?.isUp()) return undefined
+  let held = true
+  const drop = holdStage()
+  const done = () => { if (held) { held = false; clearTimeout(limit); drop() } }
+  const limit = setTimeout(done, IMAGE_MAX_MS)
+  img.decode().then(done, done)
+  return done
+}
+
+/** Resolve quando o fundo já cobriu a página (hora de trocar de endereço). */
+export const stageEntered = () => window.sigblocoStage?.entered() ?? Promise.resolve()
 
 /** O app abriu: se nenhuma tela de carregando está segurando o fundo, ele some. */
 export const releaseBootStage = release

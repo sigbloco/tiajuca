@@ -12,5 +12,5 @@ Configurável no painel: nome, logo, cores (`organizations.theme`), textos e bot
 Ainda fixo no código (inventário completo na seção 8.5 do `REVISAO.md`):
 - `index.html`: título, descrição e `og:*` padrão (o Worker substitui título/descrição pelos do painel); `public/manifest.webmanifest` e `public/brand/*`;
 - slug do bloco e subdomínios do site, da loja e da área dos integrantes em `.env.production` (`VITE_DEFAULT_ORG_SLUG`, `VITE_SITE_HOST`, `VITE_SHOP_HOST`, `VITE_MEMBERS_HOST`, `VITE_PHOTOS_HOST`) e `wrangler.jsonc` (`ORG_SLUG`, `SUPABASE_URL`, `SUPABASE_KEY`);
-- cores e logo de reserva da tela de carregando em `src/core/brand.ts` e `public/boot.js`;
+- cores e logo de reserva da tela de carregando em `src/core/brand.ts` e `public/boot.js`; logo embutida (a do painel, para o carregando não precisar baixá-la) em `public/brand/logo.js`;
 - cor padrão `#E93D2B`, fuso `America/Sao_Paulo`, DDI 55 / DDD 21, cidade do BR Code, vocabulário "ensaio", conta SMTP única.
