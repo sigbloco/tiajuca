@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { StrictMode } from 'react'
+import { StrictMode, useEffect } from 'react'
 import { createRoot } from 'react-dom/client'
 import { RouterProvider } from 'react-router-dom'
 import { Toaster } from 'sonner'
@@ -7,6 +7,7 @@ import { DialogHost } from '@/components/shared/DialogHost'
 import { router } from '@/app/routes'
 import { AuthProvider } from '@/core/auth'
 import { HOSTS, hostRedirect } from '@/core/hosts'
+import { releaseBootStage } from '@/core/loadingStage'
 import { startGlueConnectives } from '@/core/glueConnectives'
 import { applyCachedTheme } from '@/core/theme'
 import '@/styles/index.css'
@@ -23,6 +24,12 @@ const queryClient = new QueryClient({
   defaultOptions: { queries: { staleTime: 30_000, retry: 1, refetchOnWindowFocus: false } },
 })
 
+/** App aberto: solta o fundo de carregando do boot.js, se nenhuma tela de carregando ainda precisa dele. */
+function BootStage() {
+  useEffect(releaseBootStage, [])
+  return null
+}
+
 // Link do formato antigo ou endereço não oficial: vai para o subdomínio certo antes de desenhar qualquer coisa.
 const moveTo = hostRedirect(window.location.hostname, window.location.pathname + window.location.search + window.location.hash, HOSTS)
 if (moveTo) window.location.replace(moveTo)
@@ -33,6 +40,7 @@ else createRoot(document.getElementById('root')!).render(
         <RouterProvider router={router} />
         <Toaster position="top-center" richColors />
         <DialogHost />
+        <BootStage />
       </AuthProvider>
     </QueryClientProvider>
   </StrictMode>,

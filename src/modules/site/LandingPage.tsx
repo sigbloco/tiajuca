@@ -7,6 +7,7 @@ import { LoginPopup } from '@/modules/auth/LoginPopup'
 import { useMemberships } from '@/core/organization'
 import { LoadingPage } from '@/components/shared/LoadingScreen'
 import { currentArea, hasMembersHint, isExternal, membersUrl, photosUrl, shopUrl, siteUrl } from '@/core/hosts'
+import { dropStage, saveStageConfig, type StageConfig } from '@/core/loadingStage'
 import { DEFAULT_ORG_SLUG, supabase } from '@/core/supabase'
 import type { OrgTheme } from '@/core/theme'
 import { areaOverrides, mix, resolveColors } from '@/core/themeModel'
@@ -45,8 +46,21 @@ function Under({ on, to, href, className, children }: { on: boolean; to?: string
   if (to) return <Link to={to} className={className}>{children}</Link>
   return <a href={href} target="_blank" rel="noreferrer noopener" className={className}>{children}</a>
 }
-/** Duração do fade do site para a tela de carregando, ao ir para a área dos integrantes. */
+/** Duração do fade do site para a tela de carregando, ao ir para a área dos integrantes (a mesma de FADE_MS em public/boot.js). */
 const LEAVE_MS = 400
+/** O cabeçalho do site, com as cores já resolvidas, para o fundo de carregando. */
+function stageConfigOf({ org, site }: PublicSite): StageConfig {
+  const colors = resolveColors(org.theme, 'site')
+  const hero = areaOverrides(org.theme, 'site').header ?? null
+  const full = !!site.show_rays && !!site.rays_full
+  const outline = site.rays_outline ?? true
+  return {
+    bg: full ? colors.background : hero ?? colors.primary, backing: hero ?? colors.primary,
+    color: site.rays_color || (full ? hero : null) || colors.secondary, outline: outline ? site.rays_outline_color || colors.secondary : null,
+    on: !!site.show_rays, count: site.rays_count ?? 16, opacity: site.rays_opacity ?? 100, rotation: site.rays_rotation ?? 0,
+    animate: !!site.rays_animate, speed: site.rays_speed ?? 4, logo: site.photo_url || org.logo_path,
+  }
+}
 const pill = 'flex min-h-12 w-full items-center justify-center gap-2 rounded-full px-5 py-3 text-center font-display text-lg font-bold shadow-card transition hover:-translate-y-0.5 hover:shadow-lg'
 
 /** Página inicial pública do bloco, no estilo "link na bio": foto, descrição, redes, menu e vídeos. Tudo vem do banco. */
@@ -68,7 +82,7 @@ export function LandingPage() {
   }, [leavingTo])
   // Voltar do navegador pode devolver o site como estava ao sair: tira a tela de carregando.
   useEffect(() => {
-    const back = (e: PageTransitionEvent) => { if (e.persisted) setLeavingTo(null) }
+    const back = (e: PageTransitionEvent) => { if (e.persisted) { setLeavingTo(null); dropStage() } }
     window.addEventListener('pageshow', back)
     return () => window.removeEventListener('pageshow', back)
   }, [])
@@ -86,6 +100,9 @@ export function LandingPage() {
     if (!data) return
     applyBrandToDocument({ name: data.org.name, logo_path: data.org.logo_path })
   }, [data])
+
+  // O carregando (de todos os subdomínios) repete este cabeçalho: mesmos raios, cores e logo.
+  useEffect(() => { if (data) saveStageConfig(stageConfigOf(data)) }, [data])
 
   // Cores da página inicial: as gerais + as de Interface → Site. Ao sair, voltam as gerais.
   useAreaTheme(data?.org.theme, 'site', data?.org)
@@ -111,10 +128,10 @@ export function LandingPage() {
   const full = !!site.show_rays && !!site.rays_full
   return (
     <main className={`relative min-h-screen bg-background pb-16 text-foreground ${full ? "overflow-clip" : ""}`}>
-      {leavingTo && <div className="fixed inset-0 z-[60] overflow-hidden animate-in fade-in-0 fill-mode-both" style={{ animationDuration: `${LEAVE_MS}ms` }}><LoadingPage overlay /></div>}
+      {leavingTo && <LoadingPage overlay />}
       {/* Topo fixo: a página rola por cima dele. */}
       <header className={`sticky top-0 px-4 pb-20 pt-10 text-center ${full ? "" : "overflow-hidden"} ${full ? "" : heroColor ? "" : "bg-primary text-primary-foreground"}`} style={heroColor ? { backgroundColor: full ? undefined : heroColor, color: areaOverrides(org.theme, 'site').headerText ?? textOn(heroColor) } : undefined}>
-        <LogoWithRays rays={{ on: site.show_rays, count: site.rays_count, opacity: site.rays_opacity, rotation: site.rays_rotation, color: site.rays_color || (full ? heroColor : null), animate: site.rays_animate, speed: site.rays_speed, outline: site.rays_outline, outlineColor: site.rays_outline_color }} backing={heroColor ?? 'rgb(var(--primary))'} name={org.name} logoPath={photo} />
+        <LogoWithRays rays={{ on: site.show_rays, count: site.rays_count, opacity: site.rays_opacity, rotation: site.rays_rotation, color: site.rays_color || (full ? heroColor : null), animate: site.rays_animate, speed: site.rays_speed, outline: site.rays_outline, outlineColor: site.rays_outline_color }} backing={heroColor ?? 'rgb(var(--primary))'} name={org.name} logoPath={photo} wholePage={full} />
         <h1 className={site.hide_headline || site.show_rays ? 'sr-only' : 'relative mt-4 font-display text-3xl font-extrabold'}>{site.headline || org.name}</h1>
       </header>
 

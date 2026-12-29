@@ -1,35 +1,116 @@
-// Desenha a tela de carregando antes de o app abrir, igual à do app (src/components/shared/LoadingScreen.tsx): mesma logo, no mesmo
-// lugar, e raios no mesmo ângulo (pelo relógio). Assim, ao trocar de subdomínio, a tela não pisca em branco. O React a substitui ao abrir.
-// Fica em arquivo próprio (e não inline no index.html) por causa da política de segurança (CSP).
-// Valores da instância (cores e logo de reserva): trocar junto com src/core/brand.ts.
+// Fundo de carregando (logo e raios), igual ao cabeçalho do site: mesma logo no mesmo lugar, mesmos raios, cores e ângulo (pelo relógio).
+// Fica FORA do #root e é um só durante todo o carregamento: aparece antes de o app abrir e o app só manda mostrar e esconder
+// (src/core/loadingStage.ts), sem recriar nada entre uma etapa e outra. O site grava a configuração dos raios num cookie do domínio
+// comum, para os outros subdomínios desenharem o mesmo fundo.
+// Arquivo próprio (e não inline no index.html) por causa da política de segurança (CSP).
+// DEFAULTS são valores da instância (primeira visita): trocar junto com src/core/brand.ts.
 (function () {
-  var root = document.getElementById('root')
-  if (!root || root.firstChild) return
-  var primary = '#E2301D', secondary = '#FFED00', logo = '/brand/tiajuca.svg'
-  var hex = /^#[0-9a-f]{6}$/i
-  try {
-    var brand = JSON.parse(localStorage.getItem('sigbloco:brand') || 'null')
-    if (brand) {
-      var t = brand.theme || {}, p = t.palette || []
-      if (hex.test(t.primary || p[0])) primary = t.primary || p[0]
-      if (hex.test(t.secondary || p[1])) secondary = t.secondary || p[1]
-      if (brand.logo_path) logo = brand.logo_path
+  var DEFAULTS = { bg: '#E2301D', color: '#FFED00', backing: '#E2301D', outline: null, on: true, count: 8, opacity: 100, rotation: 0, animate: true, speed: 3, logo: '/brand/tiajuca.svg' }
+  var HEX = /^#[0-9a-f]{6}$/i
+  var FADE_MS = 400
+
+  function config() {
+    var c = {}, k
+    for (k in DEFAULTS) c[k] = DEFAULTS[k]
+    var brand = null
+    try { brand = JSON.parse(localStorage.getItem('sigbloco:brand') || 'null') } catch (e) { /* sem armazenamento */ }
+    if (brand && brand.logo_path) c.logo = brand.logo_path
+    try {
+      var m = document.cookie.match(/(?:^|; )sigbloco_fundo=([^;]*)/)
+      var s = m && JSON.parse(decodeURIComponent(m[1]))
+      if (s) {
+        ;['bg', 'color', 'backing', 'outline'].forEach(function (n) { if (HEX.test(s[n])) c[n] = s[n] })
+        ;['count', 'opacity', 'rotation', 'speed'].forEach(function (n) { if (typeof s[n] === 'number' && isFinite(s[n])) c[n] = s[n] })
+        c.on = s.on !== false
+        c.animate = s.animate !== false
+        if (/^(https:\/\/|\/)/.test(s.logo || '')) c.logo = s.logo
+      }
+    } catch (e) { /* cookie inválido: usa a reserva */ }
+    try {
       var saved = JSON.parse(localStorage.getItem('sigbloco:brand-logo') || 'null')
-      if (saved && saved.src === logo && saved.data) logo = saved.data
+      if (saved && saved.src === c.logo && saved.data) c.logo = saved.data
+    } catch (e) { /* usa o endereço */ }
+    return c
+  }
+
+  // Os raios são pintados uma vez num canvas e só o canvas gira (a placa de vídeo cuida): leve mesmo com o app carregando.
+  function paint(canvas, c) {
+    var css = 2 * Math.ceil(Math.hypot(window.innerWidth / 2, window.innerHeight)) // cobre a tela em qualquer ângulo, a partir da logo
+    if (canvas.offsetWidth === css) return
+    var px = Math.min(2400, Math.round(css * (window.devicePixelRatio || 1)))
+    canvas.style.width = canvas.style.height = css + 'px'
+    canvas.style.margin = -css / 2 + 'px 0 0 ' + -css / 2 + 'px'
+    canvas.width = canvas.height = px
+    var g = canvas.getContext('2d')
+    if (!g) return
+    var n = Math.max(2, c.count), step = 2 * Math.PI / n, start = (c.rotation - 90) * Math.PI / 180
+    g.translate(px / 2, px / 2)
+    g.fillStyle = c.color
+    for (var i = 0; i < n; i++) { g.beginPath(); g.moveTo(0, 0); g.arc(0, 0, px / 2, start + i * step, start + (i + 0.5) * step); g.fill() }
+  }
+
+  var el = null, timer = 0, repaint = null
+
+  function build(fade) {
+    var c = config()
+    el = document.createElement('div')
+    el.id = 'boot'
+    el.setAttribute('aria-hidden', 'true')
+    el.style.cssText = 'position:fixed;inset:0;z-index:60;overflow:hidden;transition:opacity ' + FADE_MS + 'ms ease;opacity:' + (fade ? 0 : 1) + ';background:' + c.bg
+    var box = document.createElement('div')
+    box.style.cssText = 'position:relative;width:9rem;height:9rem;margin:2.5rem auto 0'
+    if (c.on) {
+      var canvas = document.createElement('canvas')
+      canvas.style.cssText = 'position:absolute;left:50%;top:50%;max-width:none;will-change:transform;opacity:' + c.opacity / 100
+      box.appendChild(canvas)
+      repaint = function () { paint(canvas, c) }
+      window.addEventListener('resize', repaint)
     }
-  } catch (e) { /* sem armazenamento: usa a reserva */ }
-  var pt = function (deg) { var r = (deg - 90) * Math.PI / 180; return (100 * Math.cos(r)).toFixed(3) + ' ' + (100 * Math.sin(r)).toFixed(3) }
-  var d = ''
-  for (var i = 0; i < 9; i++) d += 'M0 0 L' + pt(i * 40) + ' A100 100 0 0 1 ' + pt(i * 40 + 20) + ' Z '
-  var el = document.createElement('div')
-  el.id = 'boot'
-  el.setAttribute('role', 'status')
-  el.setAttribute('aria-label', 'Carregando')
-  el.style.cssText = 'position:relative;box-sizing:border-box;min-height:100vh;overflow:hidden;padding-top:2.5rem;background:' + secondary
-  el.innerHTML = '<div style="position:relative;width:9rem;height:9rem;margin:0 auto">'
-    + '<div aria-hidden="true" style="position:absolute;left:50%;top:50%;width:260vmax;height:260vmax;transform:translate(-50%,-50%)">'
-    + '<svg class="rays-spin" viewBox="-100 -100 200 200" style="display:block;width:100%;height:100%;animation-duration:90s;animation-delay:-' + (Date.now() % 90000) + 'ms"><path fill="' + primary + '" d="' + d + '"/></svg></div>'
-    + '<img alt="" style="position:relative;display:block;width:9rem;height:9rem;border-radius:9999px;object-fit:cover"></div>'
-  el.querySelector('img').src = logo
-  root.appendChild(el)
+    var back = document.createElement('span')
+    back.style.cssText = 'position:absolute;inset:0;border-radius:9999px;background:' + c.backing + (c.outline ? ';box-shadow:0 0 0 4px ' + c.outline : '')
+    box.appendChild(back)
+    var img = document.createElement('img')
+    img.alt = ''
+    img.src = c.logo
+    img.style.cssText = 'position:relative;display:block;width:9rem;height:9rem;border-radius:9999px;object-fit:cover'
+    box.appendChild(img)
+    el.appendChild(box)
+    document.body.appendChild(el)
+    if (c.on) {
+      repaint()
+      if (c.animate && canvas.animate && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        var ms = 720000 / Math.min(20, Math.max(1, c.speed))
+        var spin = canvas.animate([{ transform: 'rotate(0deg)' }, { transform: 'rotate(360deg)' }], { duration: ms, iterations: Infinity })
+        spin.startTime = performance.now() - (Date.now() % ms) // ângulo pelo relógio, igual em todas as telas (ver Rays.tsx)
+      }
+    }
+  }
+
+  window.sigblocoStage = {
+    FADE_MS: FADE_MS,
+    /** Mostra o fundo; com `fade`, ele entra por cima do que está na tela. */
+    show: function (fade) {
+      clearTimeout(timer)
+      if (!el) {
+        build(fade)
+        void getComputedStyle(el).opacity // fixa o ponto de partida do fade
+      }
+      el.style.pointerEvents = ''
+      el.style.opacity = '1'
+    },
+    /** Esconde o fundo em fade (ou na hora, com `now`). */
+    hide: function (now) {
+      if (!el) return
+      clearTimeout(timer)
+      var done = function () {
+        if (repaint) window.removeEventListener('resize', repaint)
+        el.remove(); el = null; repaint = null
+      }
+      if (now) return done()
+      el.style.pointerEvents = 'none'
+      el.style.opacity = '0'
+      timer = setTimeout(done, FADE_MS)
+    },
+  }
+  window.sigblocoStage.show()
 })()
