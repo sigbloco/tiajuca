@@ -7,6 +7,7 @@ import { DialogHost } from '@/components/shared/DialogHost'
 import { router } from '@/app/routes'
 import { AuthProvider } from '@/core/auth'
 import { HOSTS, hostRedirect } from '@/core/hosts'
+import { blockPageZoom } from '@/core/noPageZoom'
 import { releaseBootStage } from '@/core/loadingStage'
 import { startGlueConnectives } from '@/core/glueConnectives'
 import { applyCachedTheme } from '@/core/theme'
@@ -19,6 +20,7 @@ window.addEventListener('vite:preloadError', () => {
   window.location.reload()
 })
 startGlueConnectives()
+blockPageZoom()
 
 const queryClient = new QueryClient({
   defaultOptions: { queries: { staleTime: 30_000, retry: 1, refetchOnWindowFocus: false } },
