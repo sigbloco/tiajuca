@@ -68,6 +68,8 @@ html { touch-action: pan-x pan-y; -webkit-text-size-adjust: 100%; }
 body { overscroll-behavior-y: none; -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; }
 button, [role="button"], a, label, summary { user-select: none; -webkit-user-select: none; }
 input, textarea, select { font-size: max(16px, 1em); }
+/* No toque, campo com letra menor que 16px faz o iPhone ampliar a tela ao focar (e ela fica ampliada): vence o text-sm/text-xs dos campos. */
+@media (pointer: coarse) { :is(input, textarea, select):is(.text-sm, .text-xs) { font-size: 16px; } }
 
 /* Botão que chama atenção: fica parado e dá uma tremida de tempos em tempos (em loop). */
 @keyframes attention-shake {
